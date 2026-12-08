@@ -153,3 +153,9 @@ func UpdateProfile(name string, fn func(p *Profile) error) error {
 		return nil
 	})
 }
+
+// AtomicWriteFile writes data to path so readers never see a partial file
+// (rename on Unix, a safe replace on Windows).
+func AtomicWriteFile(path string, data []byte, perm os.FileMode) error {
+	return atomicWriteFile(path, data, perm)
+}

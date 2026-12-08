@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/gofrs/flock"
-	"github.com/google/renameio/v2"
 
 	"github.com/piyush-gambhir/linear-cli/cli-go/internal/config"
 )
@@ -69,7 +68,7 @@ func Add(e Entry) {
 	e.At = time.Now().Unix()
 	entries := append(load(), e)
 	if data, err := json.Marshal(entries); err == nil {
-		_ = renameio.WriteFile(path(), data, 0o600)
+		_ = config.AtomicWriteFile(path(), data, 0o600)
 	}
 }
 

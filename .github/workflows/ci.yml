@@ -37,6 +37,13 @@ jobs:
       - name: Build
         run: go build -v ./...
 
+      - name: Build every release platform
+        run: |
+          for t in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
+            echo "building $t"
+            GOOS=${t%/*} GOARCH=${t#*/} CGO_ENABLED=0 go build -o /dev/null . || exit 1
+          done
+
       - name: Vet
         run: go vet ./...
 
