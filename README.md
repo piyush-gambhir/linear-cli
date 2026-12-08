@@ -91,6 +91,9 @@ Set a default team once: `linear config set team ENG` (or `LINEAR_TEAM=ENG`, or 
 - `--no-input` never prompts; destructive commands need `--yes`.
 - `issue create` is idempotent for 10 minutes (same title, team, creator), so retries don't duplicate.
 - `linear commands resolve -- <args>` says whether a command line would read or write, without running it.
+- `linear report-bug -t "what broke"` files a scrubbed, public GitHub issue (with the last failed
+  command attached) so agents can report CLI bugs as they hit them. Preview with `--dry-run`; turn it
+  off with `NO_BUG_REPORTS=1` (all CLIs) or `LINEAR_NO_BUG_REPORTS=1`.
 - Agent skill: [linear/SKILL.md](linear/SKILL.md). LLM manual: [docs/llms.txt](docs/llms.txt).
 
 ## Reference
@@ -99,7 +102,7 @@ Set a default team once: `linear config set team ENG` (or `LINEAR_TEAM=ENG`, or 
 - Auth and configuration: [docs/CREDENTIALS.md](docs/CREDENTIALS.md)
 - Environment: `LINEAR_API_KEY`, `LINEAR_ACCESS_TOKEN`, `LINEAR_PROFILE`, `LINEAR_TEAM`,
   `LINEAR_READ_ONLY`, `LINEAR_NO_INPUT`, `LINEAR_QUIET`, `LINEAR_OAUTH_CLIENT_ID`,
-  `LINEAR_NO_UPDATE_NOTIFIER`, `LINEAR_API_URL`
+  `LINEAR_NO_UPDATE_NOTIFIER`, `LINEAR_NO_BUG_REPORTS`, `LINEAR_API_URL`
 - Config file: `~/.config/linear-cli/config.yaml` (XDG-aware, mode 0600)
 
 ## License

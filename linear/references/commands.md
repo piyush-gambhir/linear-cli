@@ -46,6 +46,7 @@ Available Commands:
   org            Show the workspace (organization)
   project        List, view, create and change projects
   project-update Read and post project status updates
+  report-bug     Report a bug in this CLI to its maintainers (scrubbed GitHub issue)
   state          List workflow states
   status         Check connectivity, the login, and API rate-limit headroom
   team           List teams and their members
@@ -2888,6 +2889,61 @@ Flags:
       --all[=true|false]    Fetch every page (ignores --limit)
   -h, --help[=true|false]   help for list
   -n, --limit int           Maximum number of results (default 10)
+
+Global Flags:
+      --api-key string           Linear API key override (prefer the LINEAR_API_KEY env var)
+      --no-color[=true|false]    Disable color output
+      --no-input[=true|false]    Disable all interactive prompts (for CI/agents); env LINEAR_NO_INPUT
+  -o, --output string            Output format: table, json, yaml
+      --profile string           Profile (workspace login) to use; env LINEAR_PROFILE
+  -q, --quiet[=true|false]       Suppress informational output on stderr
+      --read-only[=true|false]   Block write operations (safety mode for agents); env LINEAR_READ_ONLY
+      --team string              Default team key, name or id for commands that need one; env LINEAR_TEAM
+  -v, --verbose[=true|false]     Log HTTP requests and rate-limit headers to stderr
+```
+
+## linear report-bug
+
+```text
+Report a bug in this CLI as a GitHub issue on piyush-gambhir/linear-cli.
+
+Use it when the CLI itself misbehaves: a crash, wrong or missing output, a
+confusing error, a flag that does not work, or a missing feature you needed.
+Not for login problems, typos, permission errors or Linear outages.
+
+The last failed linear command (if it failed in the last 15 minutes) is
+attached automatically. Everything is scrubbed before it leaves your machine:
+the command keeps only its words and flag names, and tokens, emails, URLs,
+hosts, IPs, ids, issue keys and quoted text are removed from the error and from
+your title and description, as are the values you typed if the server echoes
+them back. The report includes the CLI version, OS and auth method, never your
+workspace or account.
+
+Reports are public. To turn reporting off, set NO_BUG_REPORTS=1 (every CLI by
+this author) or LINEAR_NO_BUG_REPORTS=1 (this one): nothing is recorded and
+report-bug refuses to file.
+
+Filed with the GitHub CLI (gh) when it is installed and signed in; an open
+report with the same title gets a comment instead of a duplicate. Without gh,
+a prefilled link to open the issue is printed. At most 5 reports a day.
+
+Usage:
+  linear report-bug [flags]
+
+Aliases:
+  report-bug, bug, report
+
+Examples:
+  linear report-bug -t "issue create ignores --milestone" -d "Created an issue with --milestone M1; it had no milestone"
+  linear report-bug -t "crash on issue list --filter" --dry-run
+
+Flags:
+  -d, --description string     What you ran, what you expected, what happened instead
+      --dry-run[=true|false]   Show the report without filing it
+  -h, --help[=true|false]      help for report-bug
+      --last[=true|false]      Attach the last failed command even if it is older than 15 minutes
+      --no-last[=true|false]   Do not attach the last failed command
+  -t, --title string           One line: what broke (required)
 
 Global Flags:
       --api-key string           Linear API key override (prefer the LINEAR_API_KEY env var)
