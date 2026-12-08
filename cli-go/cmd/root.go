@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/piyush-gambhir/linear-cli/cli-go/internal/client"
 	"github.com/piyush-gambhir/linear-cli/cli-go/internal/config"
 	"github.com/piyush-gambhir/linear-cli/cli-go/internal/output"
+	"github.com/piyush-gambhir/linear-cli/cli-go/internal/report"
 	"github.com/piyush-gambhir/linear-cli/cli-go/internal/update"
 	"github.com/piyush-gambhir/linear-cli/cli-go/internal/version"
 )
@@ -260,7 +262,19 @@ func Execute() {
 			update.RemoveStaleOld(exe)
 		}
 	}
+	defer func() {
+		if r := recover(); r != nil {
+			err := fmt.Errorf("panic: %v\n%s", r, debug.Stack())
+			recordFailure(os.Args[1:], err)
+			fmt.Fprintf(os.Stderr, "linear crashed: %v\n", r)
+			if off, _ := report.Disabled("linear"); !off {
+				fmt.Fprintf(os.Stderr, "This is a bug. Report it (details are scrubbed first):\n  linear report-bug -t \"crash: <what you ran>\"\n")
+			}
+			os.Exit(2)
+		}
+	}()
 	if err := rootCmd.Execute(); err != nil {
+		recordFailure(os.Args[1:], err)
 		statusCode := 0
 		if apiErr, ok := errors.AsType[*client.APIError](err); ok {
 			statusCode = apiErr.StatusCode
@@ -314,6 +328,7 @@ func init() {
 	pf.BoolVarP(&quietFlag, "quiet", "q", false, "Suppress informational output on stderr")
 
 	rootCmd.AddCommand(
+		newReportBugCmd(),
 		newCommandsCmd(),
 		newVersionCmd(),
 		newUpdateCmd(),

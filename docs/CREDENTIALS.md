@@ -118,4 +118,5 @@ linear config list
 | `LINEAR_QUIET` | `1` hides informational stderr lines |
 | `LINEAR_OAUTH_CLIENT_ID` | OAuth app for new logins |
 | `LINEAR_NO_UPDATE_NOTIFIER` / `NO_UPDATE_NOTIFIER` | Disable the daily update notice |
+| `LINEAR_NO_BUG_REPORTS` / `NO_BUG_REPORTS` | Turn off `report-bug` and the recording of failed commands |
 | `LINEAR_API_URL` | GraphQL endpoint override (testing) |

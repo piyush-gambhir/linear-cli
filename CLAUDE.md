@@ -48,6 +48,16 @@ cli-go/internal/{output,update,version}   shared with the sibling CLIs
 - Linear mutations accept issue identifiers (`ENG-123`) wherever an issue id is expected; no UUID lookup needed.
 - Tests: `make test` (unit, OAuth flows against fake servers, end-to-end binary runs against a mock API).
 
+## Bug reports from agents
+
+`linear report-bug` (`cmd/report.go`, `internal/report`) files scrubbed GitHub issues labeled
+`agent-report`. `Execute` records every failed command (masked, with its typed values removed from the
+error via `MaskArgsValues` and `Config.Values`) and panic for it. `NO_BUG_REPORTS` or
+`LINEAR_NO_BUG_REPORTS` turns all of it off (`report.Disabled`). Reports are public, so scrubbing errs
+toward removing too much. `internal/report` is the reference copy: it is dependency-free and copied
+verbatim to the sibling CLIs; change it here first and keep the copies in sync. Triage with
+`gh issue list -R piyush-gambhir/linear-cli --label agent-report`.
+
 ## Maintainer note
 
 When you change commands, flags or auth, update this file, `README.md`, `linear/SKILL.md`,

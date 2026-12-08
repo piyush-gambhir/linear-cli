@@ -103,6 +103,22 @@ linear api '<query with $first/$after>' --paginate issues --limit 500
 
 Mutations through `linear api` are blocked under `--read-only`.
 
+## When the CLI itself breaks
+
+If a `linear` command crashes, returns wrong or missing data, gives an error that doesn't say what to
+do, or a feature you need is missing, report it right away (no need to ask):
+
+```bash
+linear report-bug -t "<one line: what broke>" -d "<what you ran, expected, and got>"
+```
+
+The last failed command and its error are attached and scrubbed automatically (values you typed, ids,
+names, numbers, emails, hosts, tokens removed); it prints the issue URL. Reports are **public**: describe
+the behavior, never the data. No workspace, team, project, issue or people names, and no ids in the
+title or description. Don't report login or permission problems, your own invalid input, or Linear
+outages (HTTP 5xx). If it says bug reports are turned off (`NO_BUG_REPORTS` or
+`LINEAR_NO_BUG_REPORTS`), don't report and don't work around it.
+
 ## Errors
 
 Write commands print the changed resource under `-o json` (or `{"success": true, "action": ...}` when
