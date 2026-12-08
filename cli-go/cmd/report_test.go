@@ -101,3 +101,27 @@ func TestReportBugWithoutGHPrintsLink(t *testing.T) {
 		t.Fatalf("%v %q", err, out)
 	}
 }
+
+func TestReportBugOffSwitch(t *testing.T) {
+	bin, log := fakeGH(t, `[]`)
+	cfg := t.TempDir()
+	_, apiURL := newMock(t)
+	run := func(args ...string) (string, error) {
+		cmd := exec.Command(testBinary, args...)
+		cmd.Env = append(os.Environ(), "PATH="+bin+string(os.PathListSeparator)+os.Getenv("PATH"), "XDG_CONFIG_HOME="+cfg,
+			"LINEAR_NO_UPDATE_NOTIFIER=1", "LINEAR_API_KEY=lin_api_test", "LINEAR_API_URL="+apiURL, "LINEAR_NO_BUG_REPORTS=1")
+		out, err := cmd.CombinedOutput()
+		return string(out), err
+	}
+	_, _ = run("issue", "get", "ACME-1")
+	if _, err := os.Stat(filepath.Join(cfg, "linear-cli", "last-failure.json")); err == nil {
+		t.Fatal("a failure was recorded with LINEAR_NO_BUG_REPORTS=1")
+	}
+	out, err := run("report-bug", "-t", "something broke")
+	if err == nil || !strings.Contains(out, "LINEAR_NO_BUG_REPORTS") {
+		t.Fatalf("report-bug while off: %v %q", err, out)
+	}
+	if calls, _ := os.ReadFile(log); len(calls) != 0 {
+		t.Fatalf("gh was called while reporting is off: %s", calls)
+	}
+}

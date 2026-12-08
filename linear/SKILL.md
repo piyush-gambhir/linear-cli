@@ -112,9 +112,12 @@ do, or a feature you need is missing, report it right away (no need to ask):
 linear report-bug -t "<one line: what broke>" -d "<what you ran, expected, and got>"
 ```
 
-The last failed command and its error are attached and scrubbed automatically (values, ids, emails,
-hosts, tokens removed); it prints the issue URL. Don't report login or permission problems, your own
-invalid input, or Linear outages (HTTP 5xx). Keep private data out of the title and description.
+The last failed command and its error are attached and scrubbed automatically (values you typed, ids,
+names, numbers, emails, hosts, tokens removed); it prints the issue URL. Reports are **public**: describe
+the behavior, never the data. No workspace, team, project, issue or people names, and no ids in the
+title or description. Don't report login or permission problems, your own invalid input, or Linear
+outages (HTTP 5xx). If it says bug reports are turned off (`NO_BUG_REPORTS` or
+`LINEAR_NO_BUG_REPORTS`), don't report and don't work around it.
 
 ## Errors
 

@@ -252,10 +252,15 @@ Show the authenticated user
 `linear report-bug -t "<what broke>" -d "<what you ran, expected, got>"` files a GitHub issue on
 piyush-gambhir/linear-cli (label `agent-report`) through `gh`, or prints a prefilled link without it.
 The last failed command (within 15 minutes) and its error are attached. Everything is scrubbed first:
-the command keeps only command words and flag names; tokens, emails, URLs, hosts, IPs, ids, issue keys
-and quoted text are removed. An open report with the same title gets a comment instead. Limit: 5 a day.
-`--dry-run` shows the report without filing. Use it for CLI bugs, not for auth, permission, input or
-Linear outage errors.
+the command keeps only command words and flag names; the values typed on it are also removed from the
+error, as are tokens, emails, URLs, hosts, IPs, ids, numbers of 6+ digits, issue keys, names after words
+like "project" or "team", bracketed and quoted text, and non-English words. Reports are public: keep
+names and ids out of the title and description. An open report with the same title gets a comment
+instead. Limit: 5 a day. `--dry-run` shows the report without filing. Use it for CLI bugs, not for
+auth, permission, input or Linear outage errors.
+
+Turn reporting off with `NO_BUG_REPORTS=1` (every CLI that has report-bug) or
+`LINEAR_NO_BUG_REPORTS=1`: no failure is recorded and `report-bug` refuses to file.
 
 ## Conventions
 
@@ -272,4 +277,4 @@ Linear outage errors.
 
 ## Environment
 
-`LINEAR_API_KEY`, `LINEAR_ACCESS_TOKEN`, `LINEAR_PROFILE`, `LINEAR_TEAM`, `LINEAR_READ_ONLY`, `LINEAR_NO_INPUT`, `LINEAR_QUIET`, `LINEAR_OAUTH_CLIENT_ID`, `LINEAR_NO_UPDATE_NOTIFIER`, `LINEAR_API_URL`. Config: `~/.config/linear-cli/config.yaml`.
+`LINEAR_API_KEY`, `LINEAR_ACCESS_TOKEN`, `LINEAR_PROFILE`, `LINEAR_TEAM`, `LINEAR_READ_ONLY`, `LINEAR_NO_INPUT`, `LINEAR_QUIET`, `LINEAR_OAUTH_CLIENT_ID`, `LINEAR_NO_UPDATE_NOTIFIER`, `LINEAR_NO_BUG_REPORTS`, `LINEAR_API_URL`. Config: `~/.config/linear-cli/config.yaml`.

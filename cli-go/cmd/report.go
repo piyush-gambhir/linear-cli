@@ -63,8 +63,13 @@ The last failed linear command (if it failed in the last 15 minutes) is
 attached automatically. Everything is scrubbed before it leaves your machine:
 the command keeps only its words and flag names, and tokens, emails, URLs,
 hosts, IPs, ids, issue keys and quoted text are removed from the error and from
-your title and description. The report includes the CLI version, OS and auth
-method, never your workspace or account.
+your title and description, as are the values you typed if the server echoes
+them back. The report includes the CLI version, OS and auth method, never your
+workspace or account.
+
+Reports are public. To turn reporting off, set NO_BUG_REPORTS=1 (every CLI by
+this author) or LINEAR_NO_BUG_REPORTS=1 (this one): nothing is recorded and
+report-bug refuses to file.
 
 Filed with the GitHub CLI (gh) when it is installed and signed in; an open
 report with the same title gets a comment instead of a duplicate. Without gh,
@@ -125,8 +130,9 @@ func failedRecently(at string) bool {
 	return err == nil && time.Since(t) < recentFailure
 }
 
-// maskedCommandLine renders args with every value replaced, for bug reports.
-func maskedCommandLine(args []string) string {
+// maskedCommandLine renders args with every value replaced, for bug reports,
+// and returns the values so they can be removed from the error text too.
+func maskedCommandLine(args []string) (string, []string) {
 	cur := rootCmd
 	isCommand := func(word string, _ int) bool {
 		for _, c := range cur.Commands() {
@@ -153,7 +159,7 @@ func maskedCommandLine(args []string) string {
 		}
 		return false
 	}
-	return report.MaskArgs("linear", args, isCommand, takesValue)
+	return report.MaskArgsValues("linear", args, isCommand, takesValue)
 }
 
 // recordFailure keeps a scrubbed copy of a failed command for report-bug.
@@ -161,5 +167,8 @@ func recordFailure(args []string, err error) {
 	if len(args) > 0 && (args[0] == "report-bug" || args[0] == "bug" || args[0] == "report") {
 		return
 	}
-	report.RecordFailure(reportConfig(), maskedCommandLine(args), err)
+	rc := reportConfig()
+	masked, values := maskedCommandLine(args)
+	rc.Values = values
+	report.RecordFailure(rc, masked, err)
 }
