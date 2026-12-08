@@ -194,3 +194,25 @@ func kv(w io.Writer, key, value string) {
 	}
 	fmt.Fprintf(w, "%-12s %s\n", key+":", value)
 }
+
+// renderOne prints a single resource: as an object for -o json/yaml, as a
+// one-row table otherwise.
+func renderOne[T any](item *T, def *output.TableDef) error {
+	if machineOutput() || def == nil {
+		return render(item, nil)
+	}
+	return render([]T{*item}, def)
+}
+
+// printResult reports a write that has no resource to show: nothing in table
+// mode (the stderr message says it), {"success": true, ...} for -o json/yaml.
+func printResult(action string, fields map[string]any) error {
+	if !machineOutput() {
+		return nil
+	}
+	out := map[string]any{"success": true, "action": action}
+	for k, v := range fields {
+		out[k] = v
+	}
+	return render(out, nil)
+}

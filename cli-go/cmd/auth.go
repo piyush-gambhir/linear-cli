@@ -41,10 +41,12 @@ Examples:
   linear auth login --api-key "$KEY" # non-interactive
   linear auth list
   linear auth use acme
-  linear auth status
+  linear auth rename acme work
+  linear auth status --all
+  linear --profile work issue mine    # one command against another workspace
   linear auth logout`,
 	}
-	cmd.AddCommand(newAuthLoginCmd(), newAuthListCmd(), newAuthUseCmd(), newAuthLogoutCmd(), newAuthStatusCmd(), newAuthTokenCmd())
+	cmd.AddCommand(newAuthLoginCmd(), newAuthListCmd(), newAuthUseCmd(), newAuthRenameCmd(), newAuthLogoutCmd(), newAuthStatusCmd(), newAuthTokenCmd())
 	return cmd
 }
 
@@ -101,8 +103,8 @@ Examples:
 						info("OAuth login is not available in this build (no OAuth client id); logging in with an API key.")
 						info("(To use OAuth, pass --client-id or set LINEAR_OAUTH_CLIENT_ID; see 'linear auth login --help'.)")
 					}
-				case !canPrompt() && !stderrIsTerminal():
-					return fmt.Errorf("no terminal for a browser login; pass --api-key or set LINEAR_API_KEY")
+				case !canPrompt() && !stderrIsTerminal() && (noBrowser || auth.Headless()):
+					return fmt.Errorf("no terminal or browser for an OAuth login; pass --api-key or set LINEAR_API_KEY")
 				default:
 					at = "oauth"
 				}
@@ -162,6 +164,9 @@ Examples:
 				profile.Scopes = res.Scope
 			}
 
+			if u := strings.TrimSpace(os.Getenv("LINEAR_API_URL")); u != "" {
+				profile.APIURL = u // the login belongs to that endpoint
+			}
 			if err := loadConfigOnly(); err != nil {
 				return err
 			}
@@ -180,10 +185,7 @@ Examples:
 			profile.Account = me.Email
 
 			if name == "" {
-				name = org.URLKey
-			}
-			if name == "" {
-				name = "default"
+				name = profileNameFor(org.Name, org.URLKey, me.Email)
 			}
 			if team == "" {
 				team = teamFlag
@@ -221,7 +223,7 @@ Examples:
 				info("Default team: %s", profile.Team)
 			}
 			info("Saved profile %q in %s (now current)", name, config.ConfigPath())
-			return nil
+			return printResult("logged in", map[string]any{"profile": name, "workspace": org.Name, "workspace_url_key": org.URLKey, "account": me.Email, "auth_type": profile.EffectiveAuthType(), "team": profile.Team})
 		},
 	}
 	cmd.Flags().StringVar(&authType, "type", "", "Login method: oauth (browser) or api_key; default oauth when available")
@@ -234,6 +236,43 @@ Examples:
 	cmd.Flags().StringVar(&team, "default-team", "", "Default team key to save with the profile")
 	cmd.Annotations = map[string]string{"writes-local": "true", "interactive": "true", "no-client": "true"}
 	return cmd
+}
+
+// profileNameFor names a new login: the profile already saved for this
+// workspace and account if there is one (so renamed profiles keep their name),
+// else the workspace's URL key, made unique with the account's name when
+// another account already uses it.
+func profileNameFor(workspace, urlKey, email string) string {
+	for _, n := range profileNames() {
+		p := cfg.Profiles[n]
+		if p.Workspace == workspace && strings.EqualFold(p.Account, email) {
+			return n
+		}
+	}
+	base := urlKey
+	if base == "" {
+		base = "default"
+	}
+	if p, ok := cfg.Profiles[base]; !ok || p.Account == "" || strings.EqualFold(p.Account, email) {
+		return base
+	}
+	local := strings.ToLower(strings.SplitN(email, "@", 2)[0])
+	name := base + "-" + local
+	for i := 2; ; i++ {
+		if _, taken := cfg.Profiles[name]; !taken {
+			return name
+		}
+		name = fmt.Sprintf("%s-%s-%d", base, local, i)
+	}
+}
+
+func profileNames() []string {
+	names := make([]string, 0, len(cfg.Profiles))
+	for n := range cfg.Profiles {
+		names = append(names, n)
+	}
+	sort.Strings(names)
+	return names
 }
 
 func pickDefaultTeam() string {
@@ -307,15 +346,21 @@ func newAuthListCmd() *cobra.Command {
 
 func newAuthUseCmd() *cobra.Command {
 	c := noClient(&cobra.Command{
-		Use:   "use <profile>",
-		Short: "Switch the current login",
-		Args:  cobra.ExactArgs(1),
+		Use:     "use <profile>",
+		Short:   "Switch the current login (by profile, workspace or account name)",
+		Example: "  linear auth use acme\n  linear auth use \"Acme Inc\"",
+		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := config.Update(func(latest *config.Config) error { return config.SetCurrentProfile(latest, args[0]) }); err != nil {
+			name, err := findProfile(args[0])
+			if err != nil {
 				return err
 			}
-			info("Current profile is now %q", args[0])
-			return nil
+			if err := config.Update(func(latest *config.Config) error { return config.SetCurrentProfile(latest, name) }); err != nil {
+				return err
+			}
+			p := cfg.Profiles[name]
+			info("Current profile is now %q (%s, %s)", name, dash(p.Workspace), dash(p.Account))
+			return printResult("switched", map[string]any{"profile": name, "workspace": p.Workspace, "account": p.Account})
 		},
 	})
 	c.Annotations["writes-local"] = "true"
@@ -323,50 +368,237 @@ func newAuthUseCmd() *cobra.Command {
 }
 
 func newAuthLogoutCmd() *cobra.Command {
-	var localOnly bool
+	var localOnly, all, yes bool
 	c := noClient(&cobra.Command{
 		Use:   "logout [profile]",
 		Short: "Remove a saved login, revoking its OAuth tokens",
 		Long: `Remove a saved login (the current one by default). An OAuth login is revoked
 at Linear first; if Linear cannot be reached the login is kept so you can retry.
 --local-only forgets it without revoking (revoke it later in Linear's settings).
-API keys are only forgotten: delete the key in Linear's settings to revoke it.`,
-		Args: cobra.MaximumNArgs(1),
+--all removes every saved login. API keys are only forgotten: delete the key in
+Linear's settings to revoke it. Removing the current login makes another saved
+login current.`,
+		Example: "  linear auth logout\n  linear auth logout acme\n  linear auth logout --all --yes",
+		Args:    cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			target := cfg.CurrentProfile
-			if len(args) == 1 {
-				target = args[0]
-			}
-			if target == "" {
-				return fmt.Errorf("no profile to remove; name one (see 'linear auth list')")
-			}
-			p, ok := cfg.Profiles[target]
-			if !ok {
-				return fmt.Errorf("profile %q not found", target)
-			}
-			if p.EffectiveAuthType() == config.AuthOAuth2 && !localOnly {
-				tok := p.RefreshToken
-				if tok == "" {
-					tok = p.AccessToken
+			var targets []string
+			switch {
+			case all:
+				if len(args) > 0 {
+					return fmt.Errorf("pass a profile or --all, not both")
 				}
-				if err := auth.Revoke(cmd.Context(), tok); err != nil {
-					return fmt.Errorf("revoking the OAuth login: %w (the login was kept; retry, or pass --local-only)", err)
+				targets = profileNames()
+				if len(targets) == 0 {
+					return fmt.Errorf("no saved logins")
 				}
-				info("Revoked the OAuth login at Linear")
+				if err := confirm(fmt.Sprintf("Remove all %d saved logins (%s)?", len(targets), strings.Join(targets, ", ")), yes); err != nil {
+					return err
+				}
+			case len(args) == 1:
+				n, err := findProfile(args[0])
+				if err != nil {
+					return err
+				}
+				targets = []string{n}
+			default:
+				if cfg.CurrentProfile == "" {
+					return fmt.Errorf("no profile to remove; name one (see 'linear auth list')")
+				}
+				targets = []string{cfg.CurrentProfile}
 			}
-			if err := config.Update(func(latest *config.Config) error { return config.DeleteProfile(latest, target) }); err != nil {
+			for _, target := range targets {
+				if err := logoutProfile(cmd, target, localOnly); err != nil {
+					return err
+				}
+			}
+			var now string
+			if err := config.Update(func(latest *config.Config) error {
+				if latest.CurrentProfile == "" && len(latest.Profiles) > 0 {
+					names := make([]string, 0, len(latest.Profiles))
+					for n := range latest.Profiles {
+						names = append(names, n)
+					}
+					sort.Strings(names)
+					latest.CurrentProfile, now = names[0], names[0]
+				}
+				return nil
+			}); err != nil {
 				return err
 			}
-			info("Removed profile %q", target)
-			if p.EffectiveAuthType() == config.AuthAPIKey {
-				info("The API key itself still works until you delete it at %s", auth.APIKeySettings)
+			if now != "" {
+				info("Current profile is now %q", now)
 			}
 			return nil
 		},
 	})
 	c.Flags().BoolVar(&localOnly, "local-only", false, "Forget an OAuth login without revoking it at Linear")
+	c.Flags().BoolVar(&all, "all", false, "Remove every saved login")
+	c.Flags().BoolVarP(&yes, "yes", "y", false, "Skip the confirmation prompt (with --all)")
 	c.Annotations["writes-local"] = "true"
 	return c
+}
+
+func logoutProfile(cmd *cobra.Command, target string, localOnly bool) error {
+	p := cfg.Profiles[target]
+	if p.EffectiveAuthType() == config.AuthOAuth2 && !localOnly {
+		tok := p.RefreshToken
+		if tok == "" {
+			tok = p.AccessToken
+		}
+		if err := auth.Revoke(cmd.Context(), tok); err != nil {
+			return fmt.Errorf("revoking the OAuth login %q: %w (the login was kept; retry, or pass --local-only)", target, err)
+		}
+		info("Revoked the OAuth login for %q at Linear", target)
+	}
+	if err := config.Update(func(latest *config.Config) error { return config.DeleteProfile(latest, target) }); err != nil {
+		return err
+	}
+	info("Removed profile %q", target)
+	if p.EffectiveAuthType() == config.AuthAPIKey {
+		info("The API key itself still works until you delete it at %s", auth.APIKeySettings)
+	}
+	return nil
+}
+
+// findProfile matches a profile by name, then by workspace name or account
+// (case-insensitive), and fails listing the choices when none or several match.
+func findProfile(ref string) (string, error) {
+	if _, ok := cfg.Profiles[ref]; ok {
+		return ref, nil
+	}
+	var matches []string
+	for _, n := range profileNames() {
+		p := cfg.Profiles[n]
+		if strings.EqualFold(n, ref) || strings.EqualFold(p.Workspace, ref) || strings.EqualFold(p.Account, ref) {
+			matches = append(matches, n)
+		}
+	}
+	switch len(matches) {
+	case 1:
+		return matches[0], nil
+	case 0:
+		if len(cfg.Profiles) == 0 {
+			return "", fmt.Errorf("profile %q not found; no saved logins (run 'linear auth login')", ref)
+		}
+		return "", fmt.Errorf("profile %q not found; saved: %s", ref, strings.Join(profileNames(), ", "))
+	default:
+		return "", fmt.Errorf("%q matches several profiles (%s); use the profile name", ref, strings.Join(matches, ", "))
+	}
+}
+
+func newAuthRenameCmd() *cobra.Command {
+	c := noClient(&cobra.Command{
+		Use:     "rename <profile> <new-name>",
+		Short:   "Rename a saved login",
+		Example: "  linear auth rename piyush-personal-workspace personal",
+		Args:    cobra.ExactArgs(2),
+		RunE: func(cmd *cobra.Command, args []string) error {
+			from, err := findProfile(args[0])
+			if err != nil {
+				return err
+			}
+			to := strings.TrimSpace(args[1])
+			if to == "" || strings.ContainsAny(to, " \t/") {
+				return fmt.Errorf("invalid profile name %q (no spaces or slashes)", args[1])
+			}
+			if err := config.Update(func(latest *config.Config) error {
+				p, ok := latest.Profiles[from]
+				if !ok {
+					return fmt.Errorf("profile %q not found", from)
+				}
+				if _, taken := latest.Profiles[to]; taken {
+					return fmt.Errorf("a profile named %q already exists", to)
+				}
+				delete(latest.Profiles, from)
+				latest.Profiles[to] = p
+				if latest.CurrentProfile == from {
+					latest.CurrentProfile = to
+				}
+				return nil
+			}); err != nil {
+				return err
+			}
+			info("Renamed profile %q to %q", from, to)
+			return printResult("renamed", map[string]any{"from": from, "to": to})
+		},
+	})
+	c.Annotations["writes-local"] = "true"
+	return c
+}
+
+type profileCheck struct {
+	Name      string `json:"name"`
+	Current   bool   `json:"current"`
+	OK        bool   `json:"ok"`
+	AuthType  string `json:"auth_type"`
+	Workspace string `json:"workspace,omitempty"`
+	User      string `json:"user,omitempty"`
+	Email     string `json:"email,omitempty"`
+	Team      string `json:"team,omitempty"`
+	Expires   string `json:"access_token_expires,omitempty"`
+	Error     string `json:"error,omitempty"`
+}
+
+// authStatusAll checks every saved login against Linear.
+func authStatusAll(cmd *cobra.Command) error {
+	names := profileNames()
+	if len(names) == 0 {
+		info("No saved logins. Run 'linear auth login'.")
+	}
+	checks := []profileCheck{}
+	failed := 0
+	for _, n := range names {
+		p := cfg.Profiles[n]
+		pc := profileCheck{Name: n, Current: n == cfg.CurrentProfile, AuthType: p.EffectiveAuthType(), Team: p.Team,
+			Workspace: p.Workspace, Email: p.Account}
+		err := connect(cmd.Context(), p, n)
+		if err == nil {
+			err = func() error {
+				me, err := lc.Viewer()
+				if err != nil {
+					return err
+				}
+				org, err := lc.Organization()
+				if err != nil {
+					return err
+				}
+				pc.Workspace, pc.User, pc.Email = org.Name, me.DisplayName, me.Email
+				return nil
+			}()
+		}
+		if err != nil {
+			pc.Error = err.Error()
+			failed++
+		} else {
+			pc.OK = true
+		}
+		if latest, lerr := config.Load(); lerr == nil {
+			if lp, ok := latest.Profiles[n]; ok && lp.TokenExpiry > 0 {
+				pc.Expires = time.Unix(lp.TokenExpiry, 0).Format(time.RFC3339)
+			}
+		}
+		checks = append(checks, pc)
+	}
+	if err := render(checks, &output.TableDef{
+		Headers: []string{"", "NAME", "STATUS", "WORKSPACE", "ACCOUNT", "AUTH", "TEAM"},
+		RowFunc: func(item any) []string {
+			c := item.(profileCheck)
+			cur, status := "", "ok"
+			if c.Current {
+				cur = "*"
+			}
+			if !c.OK {
+				status = "error: " + truncate(c.Error, 60)
+			}
+			return []string{cur, c.Name, status, dash(c.Workspace), dash(c.Email), c.AuthType, dash(c.Team)}
+		},
+	}); err != nil {
+		return err
+	}
+	if failed > 0 {
+		return fmt.Errorf("%d of %d saved logins failed; run 'linear auth login' again for them", failed, len(names))
+	}
+	return nil
 }
 
 type authStatus struct {
@@ -385,12 +617,24 @@ type authStatus struct {
 }
 
 func newAuthStatusCmd() *cobra.Command {
-	return &cobra.Command{
+	var all bool
+	c := noClient(&cobra.Command{
 		Use:     "status",
 		Aliases: []string{"current", "whoami"},
-		Short:   "Show which login is in use and check that it works",
+		Short:   "Show which login is in use and check that it works (--all: every saved login)",
+		Example: "  linear auth status\n  linear auth status --all",
 		Args:    cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if all {
+				return authStatusAll(cmd)
+			}
+			profile, err := resolveProfile(cmd)
+			if err != nil {
+				return err
+			}
+			if err := connect(cmd.Context(), profile, activeProfileName); err != nil {
+				return err
+			}
 			me, err := lc.Viewer()
 			if err != nil {
 				return err
@@ -423,7 +667,9 @@ func newAuthStatusCmd() *cobra.Command {
 			}
 			return nil
 		},
-	}
+	})
+	c.Flags().BoolVar(&all, "all", false, "Check every saved login")
+	return c
 }
 
 func credentialSource() string {

@@ -26,7 +26,8 @@ redirects the browser to `http://127.0.0.1:47655/oauth/callback`, where the CLI 
 - **No client secret.** The CLI is a public client: each login is proven with PKCE (S256). The
   client id is an identifier, not a secret.
 - **Scopes:** `read,write` by default (`--scopes read,write,issues:create,...`). It never asks for `admin`
-  unless you pass it.
+  unless you pass it. Webhooks need it: `linear auth login --scopes read,write,admin` (an API key has
+  your full permissions and needs no scopes).
 - **Renewal:** access tokens last about 24 hours and are renewed automatically with a rotating
   refresh token. A login unused for 30 days expires; run `linear auth login` again.
 - **Parallel processes:** renewal happens under the config file lock, so several `linear` processes
@@ -72,14 +73,25 @@ Delete it in Linear to revoke it.
 
 ## Profiles
 
+Each `linear auth login` adds a profile, so log in once per workspace (pick the workspace on Linear's
+consent page; sign in to the other account in the browser first if it uses a different email).
+
 ```bash
 linear auth list                 # * marks the current profile
-linear auth use side-project
-linear --profile acme issue mine
+linear auth use side-project     # by profile name, workspace name or account email
+linear --profile acme issue mine # one command against another workspace (or LINEAR_PROFILE=acme)
+linear auth rename acme work     # profiles keep their name when you log in again
 linear auth status               # who, which workspace, how
+linear auth status --all         # check every saved login; exits 1 if any is broken
 linear auth token [--header]     # print the credential for curl
 linear auth logout [name] [--local-only]
+linear auth logout --all --yes
 ```
+
+Naming: a profile is named after the workspace's URL key (`acme`). Logging in again as the same
+account in the same workspace refreshes that profile, even after a rename. A different account in the
+same workspace gets `acme-<user>` instead of replacing it. Removing the current profile makes the next
+saved one current.
 
 Profiles live in `~/.config/linear-cli/config.yaml` (or `$XDG_CONFIG_HOME/linear-cli/`), mode `0600`,
 directory `0700`, with atomic writes and a lock file.

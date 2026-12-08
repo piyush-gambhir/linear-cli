@@ -48,10 +48,13 @@ Log in to Linear workspaces and manage saved logins
 
 - `linear auth list`: List saved logins (current marked *)
 - `linear auth login`: Log in to a Linear workspace and save it as a profile
-- `linear auth logout`: Remove a saved login, revoking its OAuth tokens
-- `linear auth status`: Show which login is in use and check that it works
+- `linear auth logout`: Remove a saved login, revoking its OAuth tokens (`--all` for every login)
+- `linear auth rename`: Rename a saved login
+- `linear auth status`: Show which login is in use and check that it works (`--all`: every saved login)
 - `linear auth token`: Print the API key or OAuth access token in use (for curl and scripts)
-- `linear auth use`: Switch the current login
+- `linear auth use`: Switch the current login (by profile, workspace or account name)
+
+Each login is a profile named after its workspace (`<workspace>-<user>` for a second account in the same workspace). `--profile <name>` or `LINEAR_PROFILE` picks one for a single command.
 
 ### commands
 
@@ -177,6 +180,7 @@ List, view, create and change projects
 - `linear project get`: Show a project (name, id, slug or URL)
 - `linear project issues`: List a project's issues (open ones unless --include-done)
 - `linear project list`: List projects (filter by --team, --status, --lead)
+- `linear project statuses`: List the workspace's project statuses (for --status)
 - `linear project unarchive`: Unarchive a project
 - `linear project update`: Change a project's fields (only the flags you pass)
 
@@ -250,6 +254,9 @@ Show the authenticated user
 - `issue list` excludes completed and canceled issues unless `--state` or `--include-done` is given.
 - `issue create` returns a recent duplicate (same title, team and creator, within 10 minutes) instead of creating a second issue, unless `--allow-duplicate` is passed.
 - Destructive commands need `--yes` without a terminal.
+- Write commands print the changed resource under `-o json`; those with nothing to show (delete, archive, subscribe, mark read...) print `{"success": true, "action": ...}`.
+- Something created moments ago can be referred to by name right away: the CLI remembers its own creates for 10 minutes (saved logins; not with LINEAR_API_KEY), and retries name lookups while Linear's lists catch up.
+- Webhooks need Linear's `admin` scope: an API key, or `linear auth login --scopes read,write,admin`.
 - Exit code 1 on any error; with `-o json`, stderr is `{"error": "...", "status_code": N}`.
 - Rate limits (HTTP 429 / RATELIMITED) and 5xx on queries are retried with backoff, honoring `Retry-After`.
 

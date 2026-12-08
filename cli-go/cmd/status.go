@@ -183,7 +183,7 @@ Examples:
 				}
 				c.Profiles[name] = p
 				info("Set %s=%s for profile %q", key, val, name)
-				return nil
+				return printResult("set", map[string]any{"key": key, "value": val, "profile": name})
 			})
 		},
 	})

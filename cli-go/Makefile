@@ -47,10 +47,15 @@ clean:
 tidy:
 	go mod tidy
 
-.PHONY: llms-check
+.PHONY: llms-check live-test
 llms-check: ## verify docs/llms.txt documents every command
 	@bash scripts/check-llms.sh
 
 .PHONY: docs
 docs: ## regenerate linear/references/commands.md from --help
 	@bash scripts/gen-commands.sh
+
+# Exercise every command against a real workspace (writes test data, then removes it).
+# Uses the current profile, or LIVE_PROFILE=<name>.
+live-test: build
+	python3 -I scripts/live-test.py $(CURDIR)/bin/$(BINARY)

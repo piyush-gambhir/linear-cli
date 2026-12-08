@@ -43,7 +43,7 @@ func newCommentCmd() *cobra.Command {
 				return err
 			}
 			info("Updated comment %s", c.ID)
-			return render([]client.Comment{*c}, commentTable)
+			return renderOne(c, commentTable)
 		},
 	})
 	upd.Flags().StringVarP(&body, "body", "b", "", "New text in Markdown (\"-\" reads stdin)")
@@ -60,7 +60,7 @@ func newCommentCmd() *cobra.Command {
 					return err
 				}
 				info("%sd comment %s", strings.ToUpper(use[:1])+use[1:], c.ID)
-				return nil
+				return renderOne(c, commentTable)
 			},
 		}))
 	}
@@ -88,7 +88,7 @@ func deleteCmd(noun, short string, del func(string) error) *cobra.Command {
 				return err
 			}
 			info("Deleted %s %s", noun, args[0])
-			return nil
+			return printResult("deleted", map[string]any{noun: args[0]})
 		},
 	})
 	c.Flags().BoolVarP(&yes, "yes", "y", false, "Skip the confirmation prompt")
@@ -136,7 +136,7 @@ func newTeamCmd() *cobra.Command {
 			if machineOutput() {
 				return render(full, nil)
 			}
-			return render([]client.Team{*full}, teamTable)
+			return renderOne(full, teamTable)
 		},
 	})
 	var limit int
@@ -215,7 +215,7 @@ func newUserCmd() *cobra.Command {
 }
 
 func newStateCmd() *cobra.Command {
-	cmd := &cobra.Command{Use: "state", Aliases: []string{"states", "status"}, Short: "List workflow states"}
+	cmd := &cobra.Command{Use: "state", Aliases: []string{"states"}, Short: "List workflow states"}
 	cmd.AddCommand(&cobra.Command{
 		Use: "list", Aliases: []string{"ls"}, Short: "List a team's workflow states in board order", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -337,8 +337,9 @@ func newLabelCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			rememberLabel(l)
 			info("Created label %s", l.Name)
-			return render([]client.Label{*l}, labelTable)
+			return renderOne(l, labelTable)
 		},
 	})
 	create.Flags().StringVar(&color, "color", "", "Hex color, e.g. #EB5757")
@@ -367,8 +368,9 @@ func newLabelCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			rememberLabel(l)
 			info("Updated label %s", l.Name)
-			return render([]client.Label{*l}, labelTable)
+			return renderOne(l, labelTable)
 		},
 	})
 	upd.Flags().StringVar(&name, "name", "", "New name")
@@ -461,7 +463,7 @@ func newCycleCmd() *cobra.Command {
 			if machineOutput() {
 				return render(cy, nil)
 			}
-			return render([]client.Cycle{*cy}, cycleTable)
+			return renderOne(cy, cycleTable)
 		},
 	})
 	var f issueFilterFlags
@@ -625,6 +627,24 @@ func newProjectCmd() *cobra.Command {
 	cmd.AddCommand(issues)
 
 	cmd.AddCommand(newProjectWriteCmd(false), newProjectWriteCmd(true))
+	cmd.AddCommand(&cobra.Command{
+		Use:   "statuses",
+		Short: "List the workspace's project statuses (for --status)",
+		Args:  cobra.NoArgs,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			sts, err := lc.ProjectStatuses()
+			if err != nil {
+				return err
+			}
+			return render(sts, &output.TableDef{
+				Headers: []string{"NAME", "TYPE", "ID"},
+				RowFunc: func(item any) []string {
+					s := item.(client.ProjectStatus)
+					return []string{s.Name, s.Type, s.ID}
+				},
+			})
+		},
+	})
 	for _, archive := range []bool{true, false} {
 		archive := archive
 		use := map[bool]string{true: "archive", false: "unarchive"}[archive]
@@ -639,7 +659,7 @@ func newProjectCmd() *cobra.Command {
 					return err
 				}
 				info("%sd project %s", strings.ToUpper(use[:1])+use[1:], p.Name)
-				return nil
+				return printResult(use+"d", map[string]any{"project_id": p.ID, "name": p.Name})
 			},
 		}))
 	}
@@ -799,11 +819,12 @@ func newProjectWriteCmd(update bool) *cobra.Command {
 			if err != nil {
 				return err
 			}
+			remember("project", p.Name, p.ID, "")
 			info("%s project %s %s", map[bool]string{false: "Created", true: "Updated"}[update], p.Name, p.URL)
 			if machineOutput() {
 				return render(p, nil)
 			}
-			return render([]client.Project{*p}, projectTable)
+			return renderOne(p, projectTable)
 		},
 	})
 	fl := c.Flags()
@@ -897,8 +918,9 @@ func newMilestoneCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
+			remember("milestone:"+p.ID, m.Name, m.ID, "")
 			info("Created milestone %s in %s", m.Name, p.Name)
-			return render([]client.Milestone{*m}, milestoneTable)
+			return renderOne(m, milestoneTable)
 		},
 	})
 	create.Flags().StringVarP(&cproject, "project", "p", "", "Project name, id or URL (required)")
@@ -931,7 +953,7 @@ func newMilestoneCmd() *cobra.Command {
 				return err
 			}
 			info("Updated milestone %s", m.Name)
-			return render([]client.Milestone{*m}, milestoneTable)
+			return renderOne(m, milestoneTable)
 		},
 	})
 	upd.Flags().StringVar(&uname, "name", "", "New name")
@@ -1156,7 +1178,7 @@ func newDocumentWriteCmd(update bool) *cobra.Command {
 			if machineOutput() {
 				return render(d, nil)
 			}
-			return render([]client.Document{*d}, documentTable)
+			return renderOne(d, documentTable)
 		},
 	})
 	c.Flags().StringVar(&title, "title", "", "Title")

@@ -215,7 +215,7 @@ func TestIssueFromGitBranch(t *testing.T) {
 		t.Skip("git not installed")
 	}
 	dir := t.TempDir()
-	for _, args := range [][]string{{"init", "-q", "-b", "eng-42-fix-login"}, {"-c", "user.email=a@b", "-c", "user.name=a", "commit", "-q", "--allow-empty", "-m", "x"}} {
+	for _, args := range [][]string{{"init", "-q", "-b", "eng-42-fix-login"}, {"-c", "user.email=a@b", "-c", "user.name=a", "-c", "commit.gpgsign=false", "commit", "-q", "--allow-empty", "-m", "x"}} {
 		if out, err := exec.Command("git", append([]string{"-C", dir}, args...)...).CombinedOutput(); err != nil {
 			t.Fatalf("git %v: %v %s", args, err, out)
 		}

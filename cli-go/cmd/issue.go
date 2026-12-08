@@ -780,7 +780,7 @@ func renderIssueResult(issue *client.Issue) error {
 	if machineOutput() {
 		return render(issue, nil)
 	}
-	return render([]client.Issue{*issue}, issueTable)
+	return renderOne(issue, issueTable)
 }
 
 func newIssueUpdateCmd() *cobra.Command {
@@ -1013,7 +1013,7 @@ func newIssueArchiveCmd(archive bool) *cobra.Command {
 				return err
 			}
 			info("%sd %s", strings.ToUpper(use[:1])+use[1:], id)
-			return nil
+			return printResult(use+"d", map[string]any{"issue": id})
 		},
 	})
 }

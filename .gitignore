@@ -10,3 +10,4 @@
 
 /cli-go/bin/
 /cli-go/dist/
+__pycache__/

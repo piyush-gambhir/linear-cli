@@ -41,8 +41,9 @@ export LINEAR_API_KEY=lin_api_...  # CI/agents: no login needed
   using PKCE, so no client secret exists. Tokens renew automatically (rotating refresh tokens, shared
   safely between parallel processes); `linear auth logout` revokes them.
 - **API key**: create one at [linear.app/settings/account/security](https://linear.app/settings/account/security).
-- Each login is a profile named after its workspace: `linear auth list`, `linear auth use <name>`,
-  `--profile <name>`. Details: [docs/CREDENTIALS.md](docs/CREDENTIALS.md).
+- **Several workspaces:** each login is a profile named after its workspace. Log in once per workspace,
+  then `linear auth list`, `linear auth use <name>`, `linear --profile <name> ...`, `linear auth rename`,
+  and `linear auth status --all` to check them all. Details: [docs/CREDENTIALS.md](docs/CREDENTIALS.md).
 
 ## Everyday use
 

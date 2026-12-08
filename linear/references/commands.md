@@ -137,7 +137,9 @@ Examples:
   linear auth login --api-key "$KEY" # non-interactive
   linear auth list
   linear auth use acme
-  linear auth status
+  linear auth rename acme work
+  linear auth status --all
+  linear --profile work issue mine    # one command against another workspace
   linear auth logout
 
 Usage:
@@ -148,9 +150,10 @@ Available Commands:
   list        List saved logins (current marked *)
   login       Log in to a Linear workspace and save it as a profile
   logout      Remove a saved login, revoking its OAuth tokens
-  status      Show which login is in use and check that it works
+  rename      Rename a saved login
+  status      Show which login is in use and check that it works (--all: every saved login)
   token       Print the API key or OAuth access token in use (for curl and scripts)
-  use         Switch the current login
+  use         Switch the current login (by profile, workspace or account name)
 
 Flags:
   -h, --help[=true|false]   help for auth
@@ -255,14 +258,49 @@ Global Flags:
 Remove a saved login (the current one by default). An OAuth login is revoked
 at Linear first; if Linear cannot be reached the login is kept so you can retry.
 --local-only forgets it without revoking (revoke it later in Linear's settings).
-API keys are only forgotten: delete the key in Linear's settings to revoke it.
+--all removes every saved login. API keys are only forgotten: delete the key in
+Linear's settings to revoke it. Removing the current login makes another saved
+login current.
 
 Usage:
   linear auth logout [profile] [flags]
 
+Examples:
+  linear auth logout
+  linear auth logout acme
+  linear auth logout --all --yes
+
 Flags:
+      --all[=true|false]          Remove every saved login
   -h, --help[=true|false]         help for logout
       --local-only[=true|false]   Forget an OAuth login without revoking it at Linear
+  -y, --yes[=true|false]          Skip the confirmation prompt (with --all)
+
+Global Flags:
+      --api-key string           Linear API key override (prefer the LINEAR_API_KEY env var)
+      --no-color[=true|false]    Disable color output
+      --no-input[=true|false]    Disable all interactive prompts (for CI/agents); env LINEAR_NO_INPUT
+  -o, --output string            Output format: table, json, yaml
+      --profile string           Profile (workspace login) to use; env LINEAR_PROFILE
+  -q, --quiet[=true|false]       Suppress informational output on stderr
+      --read-only[=true|false]   Block write operations (safety mode for agents); env LINEAR_READ_ONLY
+      --team string              Default team key, name or id for commands that need one; env LINEAR_TEAM
+  -v, --verbose[=true|false]     Log HTTP requests and rate-limit headers to stderr
+```
+
+## linear auth rename
+
+```text
+Rename a saved login
+
+Usage:
+  linear auth rename <profile> <new-name> [flags]
+
+Examples:
+  linear auth rename piyush-personal-workspace personal
+
+Flags:
+  -h, --help[=true|false]   help for rename
 
 Global Flags:
       --api-key string           Linear API key override (prefer the LINEAR_API_KEY env var)
@@ -279,7 +317,7 @@ Global Flags:
 ## linear auth status
 
 ```text
-Show which login is in use and check that it works
+Show which login is in use and check that it works (--all: every saved login)
 
 Usage:
   linear auth status [flags]
@@ -287,7 +325,12 @@ Usage:
 Aliases:
   status, current, whoami
 
+Examples:
+  linear auth status
+  linear auth status --all
+
 Flags:
+      --all[=true|false]    Check every saved login
   -h, --help[=true|false]   help for status
 
 Global Flags:
@@ -332,10 +375,14 @@ Global Flags:
 ## linear auth use
 
 ```text
-Switch the current login
+Switch the current login (by profile, workspace or account name)
 
 Usage:
   linear auth use <profile> [flags]
+
+Examples:
+  linear auth use acme
+  linear auth use "Acme Inc"
 
 Flags:
   -h, --help[=true|false]   help for use
@@ -2475,6 +2522,7 @@ Available Commands:
   get         Show a project (name, id, slug or URL)
   issues      List a project's issues (open ones unless --include-done)
   list        List projects (filter by --team, --status, --lead)
+  statuses    List the workspace's project statuses (for --status)
   unarchive   Unarchive a project
   update      Change a project's fields (only the flags you pass)
 
@@ -2677,6 +2725,29 @@ Global Flags:
   -v, --verbose[=true|false]     Log HTTP requests and rate-limit headers to stderr
 ```
 
+## linear project statuses
+
+```text
+List the workspace's project statuses (for --status)
+
+Usage:
+  linear project statuses [flags]
+
+Flags:
+  -h, --help[=true|false]   help for statuses
+
+Global Flags:
+      --api-key string           Linear API key override (prefer the LINEAR_API_KEY env var)
+      --no-color[=true|false]    Disable color output
+      --no-input[=true|false]    Disable all interactive prompts (for CI/agents); env LINEAR_NO_INPUT
+  -o, --output string            Output format: table, json, yaml
+      --profile string           Profile (workspace login) to use; env LINEAR_PROFILE
+  -q, --quiet[=true|false]       Suppress informational output on stderr
+      --read-only[=true|false]   Block write operations (safety mode for agents); env LINEAR_READ_ONLY
+      --team string              Default team key, name or id for commands that need one; env LINEAR_TEAM
+  -v, --verbose[=true|false]     Log HTTP requests and rate-limit headers to stderr
+```
+
 ## linear project unarchive
 
 ```text
@@ -2840,7 +2911,7 @@ Usage:
   linear state [command]
 
 Aliases:
-  state, states, status
+  state, states
 
 Available Commands:
   list        List a team's workflow states in board order
@@ -2891,48 +2962,13 @@ Global Flags:
 ## linear status
 
 ```text
-List workflow states
+Check connectivity, the login, and API rate-limit headroom
 
 Usage:
-  linear state [flags]
-  linear state [command]
-
-Aliases:
-  state, states, status
-
-Available Commands:
-  list        List a team's workflow states in board order
+  linear status [flags]
 
 Flags:
-  -h, --help[=true|false]   help for state
-
-Global Flags:
-      --api-key string           Linear API key override (prefer the LINEAR_API_KEY env var)
-      --no-color[=true|false]    Disable color output
-      --no-input[=true|false]    Disable all interactive prompts (for CI/agents); env LINEAR_NO_INPUT
-  -o, --output string            Output format: table, json, yaml
-      --profile string           Profile (workspace login) to use; env LINEAR_PROFILE
-  -q, --quiet[=true|false]       Suppress informational output on stderr
-      --read-only[=true|false]   Block write operations (safety mode for agents); env LINEAR_READ_ONLY
-      --team string              Default team key, name or id for commands that need one; env LINEAR_TEAM
-  -v, --verbose[=true|false]     Log HTTP requests and rate-limit headers to stderr
-
-Use "linear state [command] --help" for more information about a command.
-```
-
-## linear status list
-
-```text
-List a team's workflow states in board order
-
-Usage:
-  linear state list [flags]
-
-Aliases:
-  list, ls
-
-Flags:
-  -h, --help[=true|false]   help for list
+  -h, --help[=true|false]   help for status
 
 Global Flags:
       --api-key string           Linear API key override (prefer the LINEAR_API_KEY env var)
@@ -3312,7 +3348,10 @@ Global Flags:
 ## linear webhook
 
 ```text
-Manage webhooks. Linear signs each delivery with the Linear-Signature header:
+Manage webhooks. Needs a workspace admin, and Linear's admin scope: an API key,
+or an OAuth login made with 'linear auth login --scopes read,write,admin'.
+
+Linear signs each delivery with the Linear-Signature header:
 a hex HMAC-SHA256 of the raw body keyed with the webhook's secret.
 
 Resource types: Attachment, Comment, Customer, CustomerNeed, Cycle, Document,
