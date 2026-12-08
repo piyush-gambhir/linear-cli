@@ -120,7 +120,7 @@ Examples:
 			if machineOutput() {
 				return render(cm, nil)
 			}
-			return render([]client.Comment{*cm}, commentTable)
+			return renderOne(cm, commentTable)
 		},
 	}
 	c.Flags().StringVarP(&body, "body", "b", "", "Comment text in Markdown (\"-\" reads stdin)")
@@ -180,7 +180,7 @@ func newIssueSubscribeCmd(sub bool) *cobra.Command {
 				return err
 			}
 			info("%sd %s", strings.ToUpper(use[:1])+use[1:], id)
-			return nil
+			return printResult(use+"d", map[string]any{"issue": id, "user_id": uid})
 		},
 	}
 	c.Flags().StringVar(&user, "user", "", "Subscribe someone else (email or name) instead of you")
@@ -320,7 +320,7 @@ func newIssueUnrelateCmd() *cobra.Command {
 				return err
 			}
 			info("Removed relation %s", args[0])
-			return nil
+			return printResult("deleted", map[string]any{"relation_id": args[0]})
 		},
 	})
 }
@@ -394,7 +394,7 @@ func newIssueLinkCmd() *cobra.Command {
 				return err
 			}
 			info("Linked %s to %s", args[1], id)
-			return render([]client.Attachment{*a}, attachmentTable)
+			return renderOne(a, attachmentTable)
 		},
 	}
 	c.Flags().StringVar(&title, "title", "", "Link title")
@@ -434,7 +434,7 @@ func newIssueDetachCmd() *cobra.Command {
 				return err
 			}
 			info("Deleted attachment %s", args[0])
-			return nil
+			return printResult("deleted", map[string]any{"attachment_id": args[0]})
 		},
 	}
 	c.Flags().BoolVarP(&yes, "yes", "y", false, "Skip the confirmation prompt")

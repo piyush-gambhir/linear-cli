@@ -1,13 +1,17 @@
 package cmd
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
 	"os/exec"
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/piyush-gambhir/linear-cli/cli-go/internal/client"
+	"github.com/piyush-gambhir/linear-cli/cli-go/internal/recent"
 )
 
 var (
@@ -217,38 +221,112 @@ func resolveLabels(teamID string, names []string) ([]string, error) {
 	if len(lookup) == 0 {
 		return ids, nil
 	}
+	// A label this CLI just created is used directly; Linear's list may not
+	// show it yet.
+	fromRecent := func(n string) string {
+		workspace := ""
+		for _, e := range recent.Lookup(recentScope(), "label", n) {
+			if e.TeamID == "" && workspace == "" {
+				workspace = e.ID
+			} else if e.TeamID != "" && (teamID == "" || e.TeamID == teamID) {
+				return e.ID
+			}
+		}
+		return workspace
+	}
 	var ors []any
 	for _, n := range lookup {
 		ors = append(ors, map[string]any{"name": map[string]any{"eqIgnoreCase": n}})
 	}
-	labels, err := lc.Labels(map[string]any{"or": ors}, false, 0)
+	var matched []string
+	var missing string
+	err := retryLookup(func() (bool, error) {
+		labels, err := lc.Labels(map[string]any{"or": ors}, false, 0)
+		if err != nil {
+			return false, err
+		}
+		matched, missing = nil, ""
+		for _, n := range lookup {
+			var match, workspace string
+			for _, l := range labels {
+				if !strings.EqualFold(l.Name, n) || l.IsGroup {
+					continue
+				}
+				if l.Team == nil {
+					workspace = l.ID
+				} else if teamID == "" || l.Team.ID == teamID {
+					match = l.ID
+				}
+			}
+			if match == "" {
+				match = fromRecent(n)
+			}
+			if match == "" {
+				match = workspace
+			}
+			if match == "" {
+				missing = n
+				return false, nil
+			}
+			matched = append(matched, match)
+		}
+		return true, nil
+	})
 	if err != nil {
 		return nil, err
 	}
-	for _, n := range lookup {
-		var match, workspace string
-		for _, l := range labels {
-			if !strings.EqualFold(l.Name, n) || l.IsGroup {
-				continue
-			}
-			if l.Team == nil {
-				workspace = l.ID
-			} else if teamID == "" || l.Team.ID == teamID {
-				match = l.ID
-			}
-		}
-		if match == "" {
-			match = workspace
-		}
-		if match == "" {
-			return nil, fmt.Errorf("label %q not found for this team (see 'linear label list'; create it with 'linear label create')", n)
-		}
-		ids = append(ids, match)
+	if missing != "" {
+		return nil, fmt.Errorf("label %q not found for this team (see 'linear label list'; create it with 'linear label create')", missing)
 	}
-	return ids, nil
+	return append(ids, matched...), nil
 }
 
 // resolveProject accepts a project id, slug id, URL or exact name.
+// Linear's filtered lists can miss a resource for several seconds after it is
+// created (fetching by id is always current), so a name that is not found is
+// retried for a few seconds before it is reported missing.
+var lookupRetryDelays = []time.Duration{500 * time.Millisecond, time.Second, time.Second, 1500 * time.Millisecond, 2 * time.Second}
+
+// retryLookup calls find until it reports found or the retries run out.
+func retryLookup(find func() (bool, error)) error {
+	for attempt := 0; ; attempt++ {
+		found, err := find()
+		if err != nil || found || attempt == len(lookupRetryDelays) {
+			return err
+		}
+		time.Sleep(lookupRetryDelays[attempt])
+	}
+}
+
+// recentScope identifies the workspace login for the recent-creations cache
+// without storing any credential.
+func recentScope() string {
+	if activeProfileName != "" && credentialSource() == "profile" {
+		return "profile:" + activeProfileName
+	}
+	secret := activeProfile.APIKey
+	if secret == "" {
+		secret = activeProfile.AccessToken
+	}
+	if secret == "" {
+		return ""
+	}
+	sum := sha256.Sum256([]byte(secret))
+	return "key:" + hex.EncodeToString(sum[:8])
+}
+
+func remember(kind, name, id, teamID string) {
+	recent.Add(recent.Entry{Scope: recentScope(), Kind: kind, Name: name, ID: id, TeamID: teamID})
+}
+
+func rememberLabel(l *client.Label) {
+	team := ""
+	if l.Team != nil {
+		team = l.Team.ID
+	}
+	remember("label", l.Name, l.ID, team)
+}
+
 func resolveProject(ref string) (*client.Project, error) {
 	ref = strings.TrimSpace(ref)
 	if m := projectURLRe.FindStringSubmatch(ref); m != nil {
@@ -257,8 +335,17 @@ func resolveProject(ref string) (*client.Project, error) {
 	if isUUID(ref) || regexp.MustCompile(`^[0-9a-f]{12}$`).MatchString(ref) {
 		return lc.Project(ref)
 	}
-	projects, err := lc.Projects(map[string]any{"name": map[string]any{"eqIgnoreCase": ref}}, "", false, 5)
-	if err != nil {
+	for _, e := range recent.Lookup(recentScope(), "project", ref) {
+		if p, err := lc.Project(e.ID); err == nil && strings.EqualFold(p.Name, ref) {
+			return p, nil
+		}
+	}
+	var projects []client.Project
+	if err := retryLookup(func() (bool, error) {
+		var err error
+		projects, err = lc.Projects(map[string]any{"name": map[string]any{"eqIgnoreCase": ref}}, "", false, 5)
+		return len(projects) > 0, err
+	}); err != nil {
 		return nil, err
 	}
 	switch len(projects) {
@@ -306,16 +393,29 @@ func resolveMilestone(projectID, ref string) (string, error) {
 	if isUUID(ref) {
 		return ref, nil
 	}
-	ms, err := lc.Milestones(projectID, 0)
-	if err != nil {
+	if es := recent.Lookup(recentScope(), "milestone:"+projectID, ref); len(es) > 0 {
+		return es[0].ID, nil
+	}
+	var id string
+	if err := retryLookup(func() (bool, error) {
+		ms, err := lc.Milestones(projectID, 0)
+		if err != nil {
+			return false, err
+		}
+		for _, m := range ms {
+			if strings.EqualFold(m.Name, ref) {
+				id = m.ID
+				return true, nil
+			}
+		}
+		return false, nil
+	}); err != nil {
 		return "", err
 	}
-	for _, m := range ms {
-		if strings.EqualFold(m.Name, ref) {
-			return m.ID, nil
-		}
+	if id == "" {
+		return "", fmt.Errorf("milestone %q not found in the project (see 'linear milestone list --project ...')", ref)
 	}
-	return "", fmt.Errorf("milestone %q not found in the project (see 'linear milestone list --project ...')", ref)
+	return id, nil
 }
 
 // issueRef normalizes an issue argument: an identifier (ENG-123), a Linear

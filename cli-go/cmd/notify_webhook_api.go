@@ -80,7 +80,7 @@ func newNotificationCmd() *cobra.Command {
 					}
 				}
 				info("Marked %d notification(s) %s", len(args), use)
-				return nil
+				return printResult("marked "+use, map[string]any{"notification_ids": args})
 			},
 		}))
 	}
@@ -93,7 +93,7 @@ func newNotificationCmd() *cobra.Command {
 				}
 			}
 			info("Archived %d notification(s)", len(args))
-			return nil
+			return printResult("archived", map[string]any{"notification_ids": args})
 		},
 	}))
 	return cmd
@@ -116,7 +116,10 @@ var webhookTable = &output.TableDef{
 func newWebhookCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use: "webhook", Aliases: []string{"webhooks"}, Short: "Manage webhooks (admin)",
-		Long: `Manage webhooks. Linear signs each delivery with the Linear-Signature header:
+		Long: `Manage webhooks. Needs a workspace admin, and Linear's admin scope: an API key,
+or an OAuth login made with 'linear auth login --scopes read,write,admin'.
+
+Linear signs each delivery with the Linear-Signature header:
 a hex HMAC-SHA256 of the raw body keyed with the webhook's secret.
 
 Resource types: Attachment, Comment, Customer, CustomerNeed, Cycle, Document,
@@ -143,7 +146,7 @@ ProjectLabel, ProjectUpdate, Reaction, Release, ReleaseNote, User.`,
 			if machineOutput() {
 				return render(w, nil)
 			}
-			return render([]client.Webhook{*w}, webhookTable)
+			return renderOne(w, webhookTable)
 		},
 	})
 	var (
@@ -184,7 +187,7 @@ ProjectLabel, ProjectUpdate, Reaction, Release, ReleaseNote, User.`,
 			if machineOutput() {
 				return render(w, nil)
 			}
-			return render([]client.Webhook{*w}, webhookTable)
+			return renderOne(w, webhookTable)
 		},
 	})
 	create.Flags().StringVar(&url, "url", "", "HTTPS endpoint (required)")
@@ -224,7 +227,7 @@ ProjectLabel, ProjectUpdate, Reaction, Release, ReleaseNote, User.`,
 				return err
 			}
 			info("Updated webhook %s", w.ID)
-			return render([]client.Webhook{*w}, webhookTable)
+			return renderOne(w, webhookTable)
 		},
 	})
 	upd.Flags().StringVar(&url, "url", "", "New endpoint")

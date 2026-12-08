@@ -28,6 +28,7 @@ cli-go/internal/auth        API key + OAuth (PKCE login, loopback callback, past
 cli-go/internal/client      GraphQL client (retries 429/5xx, errors), Paginate[T], typed resources
 cli-go/internal/client/testdata/linear-schema.graphql   vendored schema; schema_test validates every document
 cli-go/internal/config      profiles, env resolution, atomic+locked writes
+cli-go/internal/recent      name -> id of resources created in the last 10 minutes (read-after-write)
 cli-go/internal/{output,update,version}   shared with the sibling CLIs
 ```
 
@@ -38,7 +39,11 @@ cli-go/internal/{output,update,version}   shared with the sibling CLIs
   `https://raw.githubusercontent.com/linear/linear/master/packages/sdk/src/schema.graphql`.
 - Commands that write are wrapped in `mutating(...)` (annotation `mutates=true`); `safety_test.go` fails
   if a write verb is not. Local-only writes use `writes-local=true`.
-- Data to stdout via `render`, messages to stderr via `info`. JSON output mirrors Linear's field names;
+- Data to stdout via `render`; a single resource via `renderOne` (an object under -o json, a one-row
+  table otherwise); writes with nothing to show via `printResult` (`{"success": true, ...}`). Messages to
+  stderr via `info`.
+- Name lookups (projects, labels, milestones) go through `retryLookup` and the `internal/recent` cache of
+  this CLI's own creates, because Linear's filtered lists lag writes by several seconds. JSON output mirrors Linear's field names;
   connections are flattened to arrays (`client.Nodes[T]`).
 - Linear mutations accept issue identifiers (`ENG-123`) wherever an issue id is expected; no UUID lookup needed.
 - Tests: `make test` (unit, OAuth flows against fake servers, end-to-end binary runs against a mock API).

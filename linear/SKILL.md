@@ -17,6 +17,9 @@ linear auth status -o json        # who/which workspace; fails with a hint if no
 Not logged in? Ask the user to run `linear auth login` (it opens a browser). In CI, use
 `LINEAR_API_KEY`. Never print or echo credentials. Don't run `linear auth token` unless asked.
 
+Several workspaces: each login is a profile (`linear auth list -o json`). Pass `--profile <name>` to
+target one without changing the user's current login; don't run `linear auth use` unless asked.
+
 Default team: commands that need a team use `--team KEY`, `LINEAR_TEAM`, or the profile default
 (`linear config set team ENG`). With one team in the workspace, it's picked automatically.
 
@@ -101,6 +104,11 @@ linear api '<query with $first/$after>' --paginate issues --limit 500
 Mutations through `linear api` are blocked under `--read-only`.
 
 ## Errors
+
+Write commands print the changed resource under `-o json` (or `{"success": true, "action": ...}` when
+there is nothing to show). Names of things you just created resolve immediately.
+
+Webhooks need the `admin` scope; the error says how to log in with it.
 
 Exit code 1. With `-o json`, stderr is `{"error": "...", "status_code": N}`. Auth errors mention
 `linear auth login`. Rate limits (HTTP 429 / `RATELIMITED`) are retried automatically with backoff.

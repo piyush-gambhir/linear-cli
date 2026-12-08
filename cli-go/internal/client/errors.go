@@ -2,6 +2,7 @@ package client
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 )
 
@@ -47,6 +48,9 @@ func (e *APIError) Error() string {
 	if e.IsAuth() {
 		msg += " (check your API key or run 'linear auth login')"
 	}
+	if scope := e.MissingScope(); scope != "" {
+		msg += fmt.Sprintf(" (log in again granting it: linear auth login --scopes read,write,%s; or use an API key)", scope)
+	}
 	if msg == "" {
 		return fmt.Sprintf("linear API error (status %d)", e.StatusCode)
 	}
@@ -80,4 +84,16 @@ func hasCode(errs []GraphQLError, code string) bool {
 		}
 	}
 	return false
+}
+
+var missingScopeRe = regexp.MustCompile(`missing the required '([a-zA-Z:]+)' scope`)
+
+// MissingScope returns the OAuth scope Linear says the token lacks, if any.
+func (e *APIError) MissingScope() string {
+	for _, ge := range e.Errors {
+		if m := missingScopeRe.FindStringSubmatch(ge.Text()); m != nil {
+			return m[1]
+		}
+	}
+	return ""
 }
