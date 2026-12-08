@@ -1,0 +1,398 @@
+package cmd
+
+import (
+	"fmt"
+	"os/exec"
+	"regexp"
+	"strconv"
+	"strings"
+
+	"github.com/piyush-gambhir/linear-cli/cli-go/internal/client"
+)
+
+var (
+	uuidRe       = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+	identifierRe = regexp.MustCompile(`(?i)\b([a-z][a-z0-9]{0,9}-[0-9]{1,7})\b`)
+	issueURLRe   = regexp.MustCompile(`(?i)linear\.app/[^/]+/issue/([a-z][a-z0-9]{0,9}-[0-9]+)`)
+	projectURLRe = regexp.MustCompile(`(?i)linear\.app/[^/]+/project/[^/?#]*?-?([0-9a-f]{12})(?:[/?#]|$)`)
+	numberRe     = regexp.MustCompile(`^[0-9]+$`)
+)
+
+func isUUID(s string) bool { return uuidRe.MatchString(s) }
+
+var (
+	teamCache  = map[string]*client.Team{}
+	viewerMemo *client.User
+)
+
+func viewer() (*client.User, error) {
+	if viewerMemo != nil {
+		return viewerMemo, nil
+	}
+	u, err := lc.Viewer()
+	if err != nil {
+		return nil, err
+	}
+	viewerMemo = u
+	return u, nil
+}
+
+// defaultTeamRef is the team named by --team, LINEAR_TEAM or the profile.
+func defaultTeamRef() string { return activeProfile.Team }
+
+// resolveTeam finds a team by key, name or id. An empty ref uses the default
+// team; with no default and exactly one team in the workspace, that team.
+func resolveTeam(ref string) (*client.Team, error) {
+	if ref == "" {
+		ref = defaultTeamRef()
+	}
+	if t, ok := teamCache[strings.ToLower(ref)]; ok {
+		return t, nil
+	}
+	var team *client.Team
+	switch {
+	case ref == "":
+		teams, err := lc.Teams(nil, false, 0)
+		if err != nil {
+			return nil, err
+		}
+		if len(teams) != 1 {
+			keys := make([]string, 0, len(teams))
+			for _, t := range teams {
+				keys = append(keys, t.Key)
+			}
+			return nil, fmt.Errorf("no team given: pass --team (one of %s), set LINEAR_TEAM, or save a default with 'linear config set team <KEY>'", strings.Join(keys, ", "))
+		}
+		team = &teams[0]
+	case isUUID(ref):
+		t, err := lc.Team(ref)
+		if err != nil {
+			return nil, err
+		}
+		team = t
+	default:
+		teams, err := lc.Teams(map[string]any{"or": []any{
+			map[string]any{"key": map[string]any{"eqIgnoreCase": ref}},
+			map[string]any{"name": map[string]any{"eqIgnoreCase": ref}},
+		}}, false, 0)
+		if err != nil {
+			return nil, err
+		}
+		switch len(teams) {
+		case 0:
+			return nil, fmt.Errorf("team %q not found (see 'linear team list')", ref)
+		case 1:
+			team = &teams[0]
+		default:
+			for i := range teams {
+				if strings.EqualFold(teams[i].Key, ref) {
+					team = &teams[i]
+				}
+			}
+			if team == nil {
+				return nil, fmt.Errorf("team %q is ambiguous; use its key", ref)
+			}
+		}
+	}
+	teamCache[strings.ToLower(ref)] = team
+	return team, nil
+}
+
+// resolveUser accepts @me/me, an email, a display name or name, or an id.
+// It returns "" for none/unassigned.
+func resolveUser(ref string) (string, error) {
+	ref = strings.TrimSpace(ref)
+	switch strings.ToLower(ref) {
+	case "", "none", "null", "unassigned", "-":
+		return "", nil
+	case "@me", "me", "self":
+		u, err := viewer()
+		if err != nil {
+			return "", err
+		}
+		return u.ID, nil
+	}
+	if isUUID(ref) {
+		return ref, nil
+	}
+	var filter map[string]any
+	if strings.Contains(ref, "@") {
+		filter = map[string]any{"email": map[string]any{"eqIgnoreCase": ref}}
+	} else {
+		filter = map[string]any{"or": []any{
+			map[string]any{"displayName": map[string]any{"eqIgnoreCase": ref}},
+			map[string]any{"name": map[string]any{"eqIgnoreCase": ref}},
+		}}
+	}
+	users, err := lc.Users(filter, false, 10)
+	if err != nil {
+		return "", err
+	}
+	if len(users) == 0 && !strings.Contains(ref, "@") {
+		users, err = lc.Users(map[string]any{"or": []any{
+			map[string]any{"displayName": map[string]any{"containsIgnoreCase": ref}},
+			map[string]any{"name": map[string]any{"containsIgnoreCase": ref}},
+		}}, false, 10)
+		if err != nil {
+			return "", err
+		}
+	}
+	switch len(users) {
+	case 0:
+		return "", fmt.Errorf("user %q not found (see 'linear user list')", ref)
+	case 1:
+		return users[0].ID, nil
+	default:
+		var names []string
+		for _, u := range users {
+			names = append(names, fmt.Sprintf("%s <%s>", u.DisplayName, u.Email))
+		}
+		return "", fmt.Errorf("user %q matches several people: %s; use an email", ref, strings.Join(names, ", "))
+	}
+}
+
+var stateTypes = map[string]bool{"triage": true, "backlog": true, "unstarted": true, "started": true, "completed": true, "canceled": true}
+
+func teamStates(teamID string) ([]client.WorkflowState, error) {
+	return lc.WorkflowStates(map[string]any{"team": map[string]any{"id": map[string]any{"eq": teamID}}}, 0)
+}
+
+// resolveState matches a team's workflow state by name, then by type (the
+// first state of that type by position), then by id.
+func resolveState(teamID, ref string) (*client.WorkflowState, error) {
+	if isUUID(ref) {
+		return &client.WorkflowState{ID: ref}, nil
+	}
+	states, err := teamStates(teamID)
+	if err != nil {
+		return nil, err
+	}
+	for i := range states {
+		if strings.EqualFold(states[i].Name, ref) {
+			return &states[i], nil
+		}
+	}
+	want := strings.ToLower(ref)
+	switch want {
+	case "todo", "to do":
+		want = "unstarted"
+	case "done", "complete":
+		want = "completed"
+	case "cancelled":
+		want = "canceled"
+	case "in progress", "inprogress", "start":
+		want = "started"
+	}
+	var best *client.WorkflowState
+	for i := range states {
+		if states[i].Type == want && (best == nil || states[i].Position < best.Position) {
+			best = &states[i]
+		}
+	}
+	if best != nil {
+		return best, nil
+	}
+	var names []string
+	for _, s := range states {
+		names = append(names, fmt.Sprintf("%s (%s)", s.Name, s.Type))
+	}
+	return nil, fmt.Errorf("state %q not found in this team; states: %s", ref, strings.Join(names, ", "))
+}
+
+// resolveLabels finds labels by name that belong to the team or the workspace.
+func resolveLabels(teamID string, names []string) ([]string, error) {
+	var ids, lookup []string
+	for _, n := range names {
+		for _, part := range strings.Split(n, ",") {
+			part = strings.TrimSpace(part)
+			switch {
+			case part == "":
+			case isUUID(part):
+				ids = append(ids, part)
+			default:
+				lookup = append(lookup, part)
+			}
+		}
+	}
+	if len(lookup) == 0 {
+		return ids, nil
+	}
+	var ors []any
+	for _, n := range lookup {
+		ors = append(ors, map[string]any{"name": map[string]any{"eqIgnoreCase": n}})
+	}
+	labels, err := lc.Labels(map[string]any{"or": ors}, false, 0)
+	if err != nil {
+		return nil, err
+	}
+	for _, n := range lookup {
+		var match, workspace string
+		for _, l := range labels {
+			if !strings.EqualFold(l.Name, n) || l.IsGroup {
+				continue
+			}
+			if l.Team == nil {
+				workspace = l.ID
+			} else if teamID == "" || l.Team.ID == teamID {
+				match = l.ID
+			}
+		}
+		if match == "" {
+			match = workspace
+		}
+		if match == "" {
+			return nil, fmt.Errorf("label %q not found for this team (see 'linear label list'; create it with 'linear label create')", n)
+		}
+		ids = append(ids, match)
+	}
+	return ids, nil
+}
+
+// resolveProject accepts a project id, slug id, URL or exact name.
+func resolveProject(ref string) (*client.Project, error) {
+	ref = strings.TrimSpace(ref)
+	if m := projectURLRe.FindStringSubmatch(ref); m != nil {
+		ref = m[1]
+	}
+	if isUUID(ref) || regexp.MustCompile(`^[0-9a-f]{12}$`).MatchString(ref) {
+		return lc.Project(ref)
+	}
+	projects, err := lc.Projects(map[string]any{"name": map[string]any{"eqIgnoreCase": ref}}, "", false, 5)
+	if err != nil {
+		return nil, err
+	}
+	switch len(projects) {
+	case 0:
+		return nil, fmt.Errorf("project %q not found (see 'linear project list')", ref)
+	case 1:
+		return &projects[0], nil
+	default:
+		return nil, fmt.Errorf("project name %q matches %d projects; use its id or URL", ref, len(projects))
+	}
+}
+
+// resolveCycle accepts current/active, next, previous, a cycle number or an id.
+func resolveCycle(teamID, ref string) (*client.Cycle, error) {
+	if isUUID(ref) {
+		return lc.Cycle(ref)
+	}
+	filter := map[string]any{"team": map[string]any{"id": map[string]any{"eq": teamID}}}
+	switch strings.ToLower(ref) {
+	case "current", "active":
+		filter["isActive"] = map[string]any{"eq": true}
+	case "next", "upcoming":
+		filter["isNext"] = map[string]any{"eq": true}
+	case "previous", "prev", "last":
+		filter["isPrevious"] = map[string]any{"eq": true}
+	default:
+		n, err := strconv.Atoi(strings.TrimPrefix(strings.ToLower(ref), "cycle "))
+		if err != nil {
+			filter["name"] = map[string]any{"eqIgnoreCase": ref}
+		} else {
+			filter["number"] = map[string]any{"eq": n}
+		}
+	}
+	cycles, err := lc.Cycles(filter, false, 1)
+	if err != nil {
+		return nil, err
+	}
+	if len(cycles) == 0 {
+		return nil, fmt.Errorf("cycle %q not found for this team (cycles may be disabled)", ref)
+	}
+	return &cycles[0], nil
+}
+
+func resolveMilestone(projectID, ref string) (string, error) {
+	if isUUID(ref) {
+		return ref, nil
+	}
+	ms, err := lc.Milestones(projectID, 0)
+	if err != nil {
+		return "", err
+	}
+	for _, m := range ms {
+		if strings.EqualFold(m.Name, ref) {
+			return m.ID, nil
+		}
+	}
+	return "", fmt.Errorf("milestone %q not found in the project (see 'linear milestone list --project ...')", ref)
+}
+
+// issueRef normalizes an issue argument: an identifier (ENG-123), a Linear
+// issue URL, a bare number in the default team, an id, or @git / nothing for
+// the issue named in the current git branch.
+func issueRef(args []string) (string, error) {
+	ref := ""
+	if len(args) > 0 {
+		ref = strings.TrimSpace(args[0])
+	}
+	if ref == "" || ref == "@git" || ref == "." {
+		return issueFromGitBranch()
+	}
+	if m := issueURLRe.FindStringSubmatch(ref); m != nil {
+		return strings.ToUpper(m[1]), nil
+	}
+	if isUUID(ref) {
+		return ref, nil
+	}
+	if numberRe.MatchString(ref) {
+		team, err := resolveTeam("")
+		if err != nil {
+			return "", fmt.Errorf("a bare issue number needs a team: %w", err)
+		}
+		return team.Key + "-" + ref, nil
+	}
+	if identifierRe.MatchString(ref) {
+		return strings.ToUpper(ref), nil
+	}
+	return "", fmt.Errorf("%q is not an issue identifier (like ENG-123), URL or id", ref)
+}
+
+func gitBranch() (string, error) {
+	out, err := exec.Command("git", "rev-parse", "--abbrev-ref", "HEAD").Output()
+	if err != nil {
+		return "", fmt.Errorf("no issue given and the current directory is not a git repository; pass an issue like ENG-123")
+	}
+	return strings.TrimSpace(string(out)), nil
+}
+
+func issueFromGitBranch() (string, error) {
+	branch, err := gitBranch()
+	if err != nil {
+		return "", err
+	}
+	if m := identifierRe.FindStringSubmatch(branch); m != nil {
+		id := strings.ToUpper(m[1])
+		info("Using %s from git branch %q", id, branch)
+		return id, nil
+	}
+	issue, err := lc.IssueByBranch(branch)
+	if err != nil {
+		return "", fmt.Errorf("no issue given and git branch %q names no Linear issue; pass an issue like ENG-123", branch)
+	}
+	info("Using %s (linked to git branch %q)", issue.Identifier, branch)
+	return issue.Identifier, nil
+}
+
+var priorityNames = map[string]int{
+	"none": 0, "no": 0, "0": 0,
+	"urgent": 1, "1": 1,
+	"high": 2, "2": 2,
+	"medium": 3, "normal": 3, "3": 3,
+	"low": 4, "4": 4,
+}
+
+func parsePriority(s string) (int, error) {
+	if p, ok := priorityNames[strings.ToLower(strings.TrimSpace(s))]; ok {
+		return p, nil
+	}
+	return 0, fmt.Errorf("invalid priority %q (use none, urgent, high, medium, low or 0-4)", s)
+}
+
+func isNone(s string) bool {
+	switch strings.ToLower(strings.TrimSpace(s)) {
+	case "none", "null", "-", "":
+		return true
+	}
+	return false
+}

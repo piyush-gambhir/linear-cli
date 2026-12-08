@@ -1,0 +1,258 @@
+# Linear CLI
+
+> A fast, scriptable command-line interface for Linear (linear.app) over its GraphQL API. Manage issues, comments, attachments, relations, projects, milestones, project updates, cycles, teams, users, workflow states, labels, documents, initiatives, custom views, notifications and webhooks, or run raw GraphQL. Every command supports `-o json` and `-o yaml`.
+
+This is the machine-readable manual for the `linear` command-line tool, for LLMs and coding agents.
+
+## About
+
+- **Binary:** `linear`
+- **Unaffiliated:** independent open-source project; not affiliated with or endorsed by Linear.
+- **Platforms:** macOS, Linux, Windows (amd64, arm64; no windows/arm64). Go 1.27.4+ to build from source.
+- **Agent-friendly:** `-o json|yaml`, `--read-only`, `--no-input`, env-var configuration, data on stdout and messages on stderr, JSON errors under `-o json`.
+
+## Links
+
+- Source: https://github.com/piyush-gambhir/linear-cli
+- Skill: https://github.com/piyush-gambhir/linear-cli/blob/main/linear/SKILL.md
+- Full command reference: https://github.com/piyush-gambhir/linear-cli/blob/main/linear/references/commands.md
+- Auth guide: https://github.com/piyush-gambhir/linear-cli/blob/main/docs/CREDENTIALS.md
+
+## Install
+
+```bash
+curl -sSfL https://raw.githubusercontent.com/piyush-gambhir/linear-cli/main/install.sh | sh
+linear update --yes        # later: self-update, checksum-verified
+```
+
+## Authenticate
+
+- `linear auth login`: OAuth in the browser (PKCE, no secret), or an API key when OAuth is unavailable.
+- `linear auth login --type api_key` / `--api-key KEY`, or set `LINEAR_API_KEY` (CI/agents; no login needed).
+- `linear auth login --no-browser`: for SSH; paste the redirect URL back.
+- `linear auth status|list|use|logout|token`.
+
+## Global flags
+
+`-o/--output table|json|yaml`, `--profile`, `--api-key`, `--team` (default team key/name/id), `--read-only`, `--no-input`, `-q/--quiet`, `-v/--verbose`, `--no-color`.
+
+## Commands
+
+### api
+
+Run a raw GraphQL query or mutation against Linear's API
+
+### auth
+
+Log in to Linear workspaces and manage saved logins
+
+- `linear auth list`: List saved logins (current marked *)
+- `linear auth login`: Log in to a Linear workspace and save it as a profile
+- `linear auth logout`: Remove a saved login, revoking its OAuth tokens
+- `linear auth status`: Show which login is in use and check that it works
+- `linear auth token`: Print the API key or OAuth access token in use (for curl and scripts)
+- `linear auth use`: Switch the current login
+
+### commands
+
+Offline command discovery for agents
+
+- `linear commands resolve`: Show the command, effect and flags that arguments would run, without running them
+
+### comment
+
+Get, edit, resolve and delete comments (add them with 'linear issue comment')
+
+- `linear comment delete`: Delete a comment
+- `linear comment get`: Show a comment
+- `linear comment resolve`: Resolve a comment thread
+- `linear comment unresolve`: Unresolve a comment thread
+- `linear comment update`: Replace a comment's body
+
+### config
+
+Show or change settings of the current profile
+
+- `linear config get`: Print one setting
+- `linear config list`: Show the settings of the current profile
+- `linear config path`: Print the config file path
+- `linear config set`: Change a setting (use "" to clear)
+
+### cycle
+
+List cycles and their issues
+
+- `linear cycle get`: Show a cycle: current (default), next, previous, a number or id
+- `linear cycle issues`: List a cycle's issues (current cycle by default; includes done issues)
+- `linear cycle list`: List the default team's cycles, newest first
+
+### document
+
+Manage documents
+
+- `linear document create`: Create a document (in a project, an issue, or the default team)
+- `linear document delete`: Move a document to the trash
+- `linear document get`: Show a document (prints Markdown)
+- `linear document list`: List documents (filter by --project or --query)
+- `linear document update`: Change a document's title or content
+
+### initiative
+
+List and view initiatives
+
+- `linear initiative get`: Show an initiative and its projects
+- `linear initiative list`: List initiatives
+
+### issue
+
+List, view, create and change issues
+
+- `linear issue archive`: Archive an issue
+- `linear issue assign`: Assign an issue (@me, email, name, or none to unassign)
+- `linear issue attach`: Upload files and attach them to an issue
+- `linear issue attachments`: List an issue's attachments and links
+- `linear issue backlog`: Move an issue to its team's backlog state
+- `linear issue branch`: Print the git branch name Linear suggests for an issue
+- `linear issue cancel`: Move an issue to its team's canceled state
+- `linear issue comment`: Add a comment to an issue (Markdown)
+- `linear issue comments`: List an issue's comments, oldest first
+- `linear issue create`: Create an issue
+- `linear issue delete`: Move an issue to the trash (restorable for 30 days; --permanent skips the trash)
+- `linear issue detach`: Delete an attachment (ids from 'linear issue attachments')
+- `linear issue done`: Move an issue to its team's completed state
+- `linear issue get`: Show an issue with its description, sub-issues, relations and attachments
+- `linear issue link`: Attach a URL to an issue (GitHub PRs, Slack, Sentry, docs ... render richly)
+- `linear issue list`: List issues (open issues in the default team unless filtered)
+- `linear issue mine`: List open issues assigned to you, across all teams
+- `linear issue move`: Change an issue's workflow state
+- `linear issue relate`: Relate an issue to others (blocks, blocked by, related, duplicate of)
+- `linear issue relations`: List an issue's relations in both directions
+- `linear issue search`: Full-text search for issues
+- `linear issue start`: Move an issue to its team's first started state
+- `linear issue subscribe`: Subscribe to an issue's notifications
+- `linear issue unarchive`: Unarchive an issue, or restore it from the trash
+- `linear issue unrelate`: Remove an issue relation (ids from 'linear issue relations')
+- `linear issue unsubscribe`: Unsubscribe from an issue's notifications
+- `linear issue update`: Change an issue's fields (only the flags you pass)
+- `linear issue url`: Print an issue's URL
+
+### label
+
+Manage issue labels
+
+- `linear label create`: Create a label in the default team (or --workspace)
+- `linear label delete`: Delete a label
+- `linear label list`: List workspace labels and the default team's labels
+- `linear label update`: Rename or recolor a label
+
+### milestone
+
+Manage project milestones
+
+- `linear milestone create`: Create a milestone in a project
+- `linear milestone delete`: Delete a milestone
+- `linear milestone list`: List a project's milestones
+- `linear milestone update`: Change a milestone
+
+### notification
+
+Read and triage your Linear inbox
+
+- `linear notification archive`: Archive notifications
+- `linear notification list`: List your inbox notifications, newest first
+- `linear notification read`: Mark notifications read
+- `linear notification unread`: Mark notifications unread
+
+### org
+
+Show the workspace (organization)
+
+### project
+
+List, view, create and change projects
+
+- `linear project archive`: Archive a project
+- `linear project create`: Create a project
+- `linear project delete`: Move a project to the trash
+- `linear project get`: Show a project (name, id, slug or URL)
+- `linear project issues`: List a project's issues (open ones unless --include-done)
+- `linear project list`: List projects (filter by --team, --status, --lead)
+- `linear project unarchive`: Unarchive a project
+- `linear project update`: Change a project's fields (only the flags you pass)
+
+### project-update
+
+Read and post project status updates
+
+- `linear project-update create`: Post a status update on a project
+- `linear project-update list`: List a project's status updates, newest first
+
+### state
+
+List workflow states
+
+- `linear state list`: List a team's workflow states in board order
+
+### status
+
+Check connectivity, the login, and API rate-limit headroom
+
+- `linear status list`: List a team's workflow states in board order
+
+### team
+
+List teams and their members
+
+- `linear team get`: Show a team (default team if omitted)
+- `linear team list`: List teams you can see
+- `linear team members`: List a team's members
+
+### update
+
+Update linear to the latest release
+
+### user
+
+List and look up workspace users
+
+- `linear user get`: Show a user (@me, email, name or id)
+- `linear user list`: List users (filter with --query)
+
+### version
+
+Print the CLI version
+
+### view
+
+List custom views and their issues
+
+- `linear view issues`: List the issues a custom view shows
+- `linear view list`: List custom views
+
+### webhook
+
+Manage webhooks (admin)
+
+- `linear webhook create`: Create a webhook for a team (--team) or all public teams
+- `linear webhook delete`: Delete a webhook
+- `linear webhook get`: Show a webhook
+- `linear webhook list`: List webhooks
+- `linear webhook update`: Change a webhook (url, label, resources, enabled)
+
+### whoami
+
+Show the authenticated user
+
+## Conventions
+
+- Issue references: `ENG-123`, issue URL, bare number in the default team, UUID, or omitted/`@git` for the issue in the current git branch name.
+- Name resolution: users `@me`/email/name; states by name or type (triage, backlog, unstarted, started, completed, canceled); labels; projects by name/slug/URL; cycles `current|next|previous|<number>`; priorities `urgent|high|medium|low|none`. `none` clears a field.
+- `issue list` excludes completed and canceled issues unless `--state` or `--include-done` is given.
+- `issue create` returns a recent duplicate (same title, team and creator, within 10 minutes) instead of creating a second issue, unless `--allow-duplicate` is passed.
+- Destructive commands need `--yes` without a terminal.
+- Exit code 1 on any error; with `-o json`, stderr is `{"error": "...", "status_code": N}`.
+- Rate limits (HTTP 429 / RATELIMITED) and 5xx on queries are retried with backoff, honoring `Retry-After`.
+
+## Environment
+
+`LINEAR_API_KEY`, `LINEAR_ACCESS_TOKEN`, `LINEAR_PROFILE`, `LINEAR_TEAM`, `LINEAR_READ_ONLY`, `LINEAR_NO_INPUT`, `LINEAR_QUIET`, `LINEAR_OAUTH_CLIENT_ID`, `LINEAR_NO_UPDATE_NOTIFIER`, `LINEAR_API_URL`. Config: `~/.config/linear-cli/config.yaml`.

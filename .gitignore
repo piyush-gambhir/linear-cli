@@ -1,0 +1,12 @@
+/bin/
+/dist/
+*.out
+*.test
+.DS_Store
+
+.env
+.env.local
+
+
+/cli-go/bin/
+/cli-go/dist/
