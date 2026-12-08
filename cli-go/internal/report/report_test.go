@@ -17,10 +17,12 @@ api_key=lin_api_ZZZZZZZZZZZZZZZZZZZZZZZZZZZZ token: ghp_abcdefghijklmnopqrstuvwx
 issue ENG-1234 "Customer Acme churn risk" in team 'Payments' id 0b1918be-874a-49dd-85f7-081d8d051f0a
 jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U
 host grafana.spyne.ai and db.prod.svc, file /Users/piyush/code/x.go, sha 0123456789abcdef0123
-secret-ish Zx9Qw8Er7Ty6Ui5Op4As3Df2Gh1Jk0LmNbVcXzAsDf`
+secret-ish Zx9Qw8Er7Ty6Ui5Op4As3Df2Gh1Jk0LmNbVcXzAsDf
+phone +1 (415) 555-0123 or 14155550123, waba 102290129340398, account 987654321`
 	out := Scrub(in, allowed)
 	for _, leak := range []string{"acme", "jane", "10.2.3.4", "lin_oauth_", "lin_api_", "ghp_", "ENG-1234", "Customer",
-		"Payments", "0b1918be", "eyJhbGci", "spyne", "db.prod", "/Users/piyush/", "0123456789abcdef", "Zx9Qw8Er7"} {
+		"Payments", "0b1918be", "eyJhbGci", "spyne", "db.prod", "/Users/piyush/", "0123456789abcdef", "Zx9Qw8Er7",
+		"415", "14155550123", "102290129340398", "987654321"} {
 		if strings.Contains(out, leak) {
 			t.Errorf("scrubbed text still contains %q:\n%s", leak, out)
 		}
@@ -35,8 +37,9 @@ secret-ish Zx9Qw8Er7Ty6Ui5Op4As3Df2Gh1Jk0LmNbVcXzAsDf`
 func TestScrubKeepsAllowedHostsAndUsefulText(t *testing.T) {
 	in := "linear API error (status 400) from https://api.linear.app/graphql: Argument Validation Error\n" +
 		"panic: runtime error\ngoroutine 1 [running]:\ngithub.com/piyush-gambhir/linear-cli/cli-go/cmd.Execute()\n\t/build/cmd/root.go:263"
+	in += "\nat 2026-12-08T18:04:20Z took 1500ms, retry 3 of 4, status 429"
 	out := Scrub(in, allowed)
-	for _, kept := range []string{"https://api.linear.app/<path>", "Argument Validation Error", "status 400",
+	for _, kept := range []string{"2026-12-08T18:04:20Z", "1500ms", "status 429", "https://api.linear.app/<path>", "Argument Validation Error", "status 400",
 		"github.com/piyush-gambhir/linear-cli/cli-go/cmd.Execute", "root.go:263"} {
 		if !strings.Contains(out, kept) {
 			t.Errorf("lost %q:\n%s", kept, out)

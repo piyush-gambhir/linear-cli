@@ -142,6 +142,7 @@ var (
 	reUUID          = regexp.MustCompile(`(?i)\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b`)
 	reLongHex       = regexp.MustCompile(`(?i)\b[0-9a-f]{12,}\b`)
 	reLongOpaque    = regexp.MustCompile(`\b[A-Za-z0-9_+=-]{32,}\b`)
+	reNumberish     = regexp.MustCompile(`\+?\d[\d ().-]{6,}\d`)
 	reIssueKey      = regexp.MustCompile(`\b[A-Z][A-Z0-9]{1,9}-\d+\b`)
 	reHost          = regexp.MustCompile(`(?i)\b(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+(?:com|net|org|io|ai|app|dev|co|in|cloud|tech|xyz|me|us|uk|de|internal|local|lan|corp|svc|cluster)\b`)
 	reHomePath      = regexp.MustCompile(`(?i)(/Users/|/home/|[A-Z]:\\Users\\)[^/\\\s"']+`)
@@ -184,6 +185,19 @@ func Scrub(s string, allowedHosts []string) string {
 			return h
 		}
 		return "<host>"
+	})
+	s = reNumberish.ReplaceAllStringFunc(s, func(n string) string {
+		// phone numbers and long numeric ids; dates and times have fewer digits
+		digits := 0
+		for _, r := range n {
+			if r >= '0' && r <= '9' {
+				digits++
+			}
+		}
+		if digits >= 9 {
+			return "<number>"
+		}
+		return n
 	})
 	s = reIssueKey.ReplaceAllString(s, "<KEY-n>")
 	s = reLongHex.ReplaceAllString(s, "<hex>")
