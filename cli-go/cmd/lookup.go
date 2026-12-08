@@ -1,8 +1,6 @@
 package cmd
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"fmt"
 	"os/exec"
 	"regexp"
@@ -298,21 +296,14 @@ func retryLookup(find func() (bool, error)) error {
 	}
 }
 
-// recentScope identifies the workspace login for the recent-creations cache
-// without storing any credential.
+// recentScope identifies the saved login for the recent-creations cache. With
+// a credential from the environment or --api-key there is no stable name to
+// key on, so the cache is not used (lookups still retry).
 func recentScope() string {
 	if activeProfileName != "" && credentialSource() == "profile" {
 		return "profile:" + activeProfileName
 	}
-	secret := activeProfile.APIKey
-	if secret == "" {
-		secret = activeProfile.AccessToken
-	}
-	if secret == "" {
-		return ""
-	}
-	sum := sha256.Sum256([]byte(secret))
-	return "key:" + hex.EncodeToString(sum[:8])
+	return ""
 }
 
 func remember(kind, name, id, teamID string) {

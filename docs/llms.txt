@@ -255,7 +255,7 @@ Show the authenticated user
 - `issue create` returns a recent duplicate (same title, team and creator, within 10 minutes) instead of creating a second issue, unless `--allow-duplicate` is passed.
 - Destructive commands need `--yes` without a terminal.
 - Write commands print the changed resource under `-o json`; those with nothing to show (delete, archive, subscribe, mark read...) print `{"success": true, "action": ...}`.
-- Something created moments ago can be referred to by name right away: the CLI remembers its own creates for 10 minutes, and retries name lookups while Linear's lists catch up.
+- Something created moments ago can be referred to by name right away: the CLI remembers its own creates for 10 minutes (saved logins; not with LINEAR_API_KEY), and retries name lookups while Linear's lists catch up.
 - Webhooks need Linear's `admin` scope: an API key, or `linear auth login --scopes read,write,admin`.
 - Exit code 1 on any error; with `-o json`, stderr is `{"error": "...", "status_code": N}`.
 - Rate limits (HTTP 429 / RATELIMITED) and 5xx on queries are retried with backoff, honoring `Retry-After`.

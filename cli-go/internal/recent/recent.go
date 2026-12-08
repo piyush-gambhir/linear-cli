@@ -74,8 +74,11 @@ func Add(e Entry) {
 }
 
 // Lookup returns remembered resources of kind named name (case-insensitive),
-// newest first.
+// newest first. An empty scope matches nothing.
 func Lookup(scope, kind, name string) []Entry {
+	if scope == "" {
+		return nil
+	}
 	var out []Entry
 	entries := load()
 	for i := len(entries) - 1; i >= 0; i-- {
