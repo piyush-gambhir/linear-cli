@@ -91,6 +91,8 @@ Set a default team once: `linear config set team ENG` (or `LINEAR_TEAM=ENG`, or 
 - `--no-input` never prompts; destructive commands need `--yes`.
 - `issue create` is idempotent for 10 minutes (same title, team, creator), so retries don't duplicate.
 - `linear commands resolve -- <args>` says whether a command line would read or write, without running it.
+- `linear report-bug -t "what broke"` files a scrubbed GitHub issue (with the last failed command
+  attached) so agents can report CLI bugs as they hit them.
 - Agent skill: [linear/SKILL.md](linear/SKILL.md). LLM manual: [docs/llms.txt](docs/llms.txt).
 
 ## Reference
