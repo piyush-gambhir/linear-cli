@@ -645,26 +645,28 @@ func (f *issueFields) apply(cmd *cobra.Command, input map[string]any, teamID str
 			input["parentId"] = parent.ID
 		}
 	}
+	var labelKeys []string
+	var labelGroups [][]string
 	if changed(cmd, "label") {
-		ids, err := resolveLabels(teamID, f.labels)
-		if err != nil {
-			return err
-		}
-		input["labelIds"] = ids
+		labelKeys = append(labelKeys, "labelIds")
+		labelGroups = append(labelGroups, f.labels)
 	}
 	if changed(cmd, "add-label") {
-		ids, err := resolveLabels(teamID, f.addLabels)
-		if err != nil {
-			return err
-		}
-		input["addedLabelIds"] = ids
+		labelKeys = append(labelKeys, "addedLabelIds")
+		labelGroups = append(labelGroups, f.addLabels)
 	}
 	if changed(cmd, "remove-label") {
-		ids, err := resolveLabels(teamID, f.removeLabels)
+		labelKeys = append(labelKeys, "removedLabelIds")
+		labelGroups = append(labelGroups, f.removeLabels)
+	}
+	if len(labelGroups) > 0 {
+		resolved, err := resolveLabelGroups(teamID, labelGroups...)
 		if err != nil {
 			return err
 		}
-		input["removedLabelIds"] = ids
+		for i, key := range labelKeys {
+			input[key] = resolved[i]
+		}
 	}
 	return nil
 }

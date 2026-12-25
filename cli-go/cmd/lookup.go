@@ -201,23 +201,43 @@ func resolveState(teamID, ref string) (*client.WorkflowState, error) {
 	return nil, fmt.Errorf("state %q not found in this team; states: %s", ref, strings.Join(names, ", "))
 }
 
-// resolveLabels finds labels by name that belong to the team or the workspace.
-func resolveLabels(teamID string, names []string) ([]string, error) {
-	var ids, lookup []string
-	for _, n := range names {
-		for _, part := range strings.Split(n, ",") {
-			part = strings.TrimSpace(part)
-			switch {
-			case part == "":
-			case isUUID(part):
-				ids = append(ids, part)
-			default:
-				lookup = append(lookup, part)
+// resolveLabelGroups resolves multiple label flag slices in a single API query
+// while keeping each group's resolved IDs (and inline UUIDs) in original order.
+func resolveLabelGroups(teamID string, groups ...[]string) ([][]string, error) {
+	type token struct {
+		raw  string
+		uuid bool
+	}
+	parsed := make([][]token, len(groups))
+	seen := map[string]bool{}
+	var lookup []string
+	for i, names := range groups {
+		for _, n := range names {
+			for _, part := range strings.Split(n, ",") {
+				part = strings.TrimSpace(part)
+				switch {
+				case part == "":
+				case isUUID(part):
+					parsed[i] = append(parsed[i], token{raw: part, uuid: true})
+				default:
+					parsed[i] = append(parsed[i], token{raw: part})
+					key := strings.ToLower(part)
+					if !seen[key] {
+						seen[key] = true
+						lookup = append(lookup, part)
+					}
+				}
 			}
 		}
 	}
+	out := make([][]string, len(groups))
 	if len(lookup) == 0 {
-		return ids, nil
+		for i, toks := range parsed {
+			for _, tok := range toks {
+				out[i] = append(out[i], tok.raw)
+			}
+		}
+		return out, nil
 	}
 	// A label this CLI just created is used directly; Linear's list may not
 	// show it yet.
@@ -236,14 +256,15 @@ func resolveLabels(teamID string, names []string) ([]string, error) {
 	for _, n := range lookup {
 		ors = append(ors, map[string]any{"name": map[string]any{"eqIgnoreCase": n}})
 	}
-	var matched []string
+	resolved := map[string]string{}
 	var missing string
 	err := retryLookup(func() (bool, error) {
 		labels, err := lc.Labels(map[string]any{"or": ors}, false, 0)
 		if err != nil {
 			return false, err
 		}
-		matched, missing = nil, ""
+		clear(resolved)
+		missing = ""
 		for _, n := range lookup {
 			var match, workspace string
 			for _, l := range labels {
@@ -266,7 +287,7 @@ func resolveLabels(teamID string, names []string) ([]string, error) {
 				missing = n
 				return false, nil
 			}
-			matched = append(matched, match)
+			resolved[strings.ToLower(n)] = match
 		}
 		return true, nil
 	})
@@ -276,7 +297,16 @@ func resolveLabels(teamID string, names []string) ([]string, error) {
 	if missing != "" {
 		return nil, fmt.Errorf("label %q not found for this team (see 'linear label list'; create it with 'linear label create')", missing)
 	}
-	return append(ids, matched...), nil
+	for i, toks := range parsed {
+		for _, tok := range toks {
+			if tok.uuid {
+				out[i] = append(out[i], tok.raw)
+			} else {
+				out[i] = append(out[i], resolved[strings.ToLower(tok.raw)])
+			}
+		}
+	}
+	return out, nil
 }
 
 // resolveProject accepts a project id, slug id, URL or exact name.
