@@ -868,6 +868,18 @@ Examples:
 }
 
 func moveIssue(id, state string) error {
+	return moveIssueOpt(id, state, false)
+}
+
+func moveIssueOpt(id, state string, assign bool) error {
+	var assigneeID string
+	if assign {
+		me, err := viewer()
+		if err != nil {
+			return err
+		}
+		assigneeID = me.ID
+	}
 	issue, err := lc.Issue(id)
 	if err != nil {
 		return err
@@ -876,13 +888,25 @@ func moveIssue(id, state string) error {
 	if err != nil {
 		return err
 	}
-	if issue.State != nil && issue.State.ID == st.ID {
+	already := issue.State != nil && issue.State.ID == st.ID
+	input := map[string]any{}
+	if assign {
+		input["assigneeId"] = assigneeID
+	}
+	if !already {
+		input["stateId"] = st.ID
+	}
+	if len(input) == 0 {
 		info("%s is already %s", issue.Identifier, issue.State.Name)
 		return renderIssueResult(issue)
 	}
-	updated, err := lc.UpdateIssue(issue.ID, map[string]any{"stateId": st.ID})
+	updated, err := lc.UpdateIssue(issue.ID, input)
 	if err != nil {
 		return err
+	}
+	if already {
+		info("%s is already %s", issue.Identifier, issue.State.Name)
+		return renderIssueResult(updated)
 	}
 	from := "-"
 	if issue.State != nil {
@@ -904,16 +928,7 @@ func newIssueStateShortcut(use, stateType, short string) *cobra.Command {
 			if err != nil {
 				return err
 			}
-			if assign {
-				me, err := viewer()
-				if err != nil {
-					return err
-				}
-				if _, err := lc.UpdateIssue(id, map[string]any{"assigneeId": me.ID}); err != nil {
-					return err
-				}
-			}
-			return moveIssue(id, stateType)
+			return moveIssueOpt(id, stateType, assign)
 		},
 	}
 	if use == "start" {
