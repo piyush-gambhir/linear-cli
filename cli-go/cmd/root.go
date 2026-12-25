@@ -243,6 +243,10 @@ func startBackgroundUpdateCheck() {
 		ch <- latest
 		return
 	}
+	if err := checker.RecordAttempt(); err != nil {
+		updateResult = nil
+		return
+	}
 	go func() {
 		latest, _ := checker.Latest(context.Background(), false)
 		ch <- latest
