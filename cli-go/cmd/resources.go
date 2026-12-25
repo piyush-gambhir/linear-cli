@@ -129,14 +129,10 @@ func newTeamCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			full, err := lc.Team(t.ID)
-			if err != nil {
-				return err
-			}
 			if machineOutput() {
-				return render(full, nil)
+				return render(t, nil)
 			}
-			return renderOne(full, teamTable)
+			return renderOne(t, teamTable)
 		},
 	})
 	var limit int
@@ -197,16 +193,18 @@ func newUserCmd() *cobra.Command {
 	cmd.AddCommand(&cobra.Command{
 		Use: "get <user>", Short: "Show a user (@me, email, name or id)", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			id, err := resolveUser(args[0])
+			u, id, err := resolveUserRecord(args[0])
 			if err != nil {
 				return err
 			}
 			if id == "" {
 				return fmt.Errorf("name a user")
 			}
-			u, err := lc.User(id)
-			if err != nil {
-				return err
+			if u == nil {
+				u, err = lc.User(id)
+				if err != nil {
+					return err
+				}
 			}
 			return render(u, userTable)
 		},
@@ -584,18 +582,20 @@ func newProjectCmd() *cobra.Command {
 	cmd.AddCommand(&cobra.Command{
 		Use: "get <project>", Aliases: []string{"view"}, Short: "Show a project (name, id, slug or URL)", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			p, err := resolveProject(args[0])
+			p, detailed, err := resolveProjectDetail(args[0])
 			if err != nil {
 				return err
 			}
-			full, err := lc.Project(p.ID)
-			if err != nil {
-				return err
+			if !detailed {
+				p, err = lc.Project(p.ID)
+				if err != nil {
+					return err
+				}
 			}
 			if machineOutput() {
-				return render(full, nil)
+				return render(p, nil)
 			}
-			printProject(full)
+			printProject(p)
 			return nil
 		},
 	})
@@ -606,7 +606,7 @@ func newProjectCmd() *cobra.Command {
 	issues := &cobra.Command{
 		Use: "issues <project>", Short: "List a project's issues (open ones unless --include-done)", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			p, err := resolveProject(args[0])
+			projectID, err := projectIDFor(args[0])
 			if err != nil {
 				return err
 			}
@@ -614,7 +614,7 @@ func newProjectCmd() *cobra.Command {
 			if err != nil {
 				return err
 			}
-			is, err := lc.ProjectIssues(p.ID, filter, effectiveLimit(ilimit, iall))
+			is, err := lc.ProjectIssues(projectID, filter, effectiveLimit(ilimit, iall))
 			if err != nil {
 				return err
 			}
@@ -664,11 +664,15 @@ func newProjectCmd() *cobra.Command {
 		}))
 	}
 	cmd.AddCommand(deleteCmd("project", "Move a project to the trash", func(ref string) error {
-		p, err := resolveProject(ref)
-		if err != nil {
-			return err
+		id := strings.TrimSpace(ref)
+		if !isUUID(id) {
+			p, err := resolveProject(ref)
+			if err != nil {
+				return err
+			}
+			id = p.ID
 		}
-		return lc.DeleteProject(p.ID)
+		return lc.DeleteProject(id)
 	}))
 	return cmd
 }
@@ -806,14 +810,14 @@ func newProjectWriteCmd(update bool) *cobra.Command {
 			var p *client.Project
 			var err error
 			if update {
-				target, rerr := resolveProject(a[0])
-				if rerr != nil {
-					return rerr
-				}
 				if len(input) == 0 {
 					return fmt.Errorf("nothing to change; pass at least one field flag")
 				}
-				p, err = lc.UpdateProject(target.ID, input)
+				targetID, rerr := projectIDFor(a[0])
+				if rerr != nil {
+					return rerr
+				}
+				p, err = lc.UpdateProject(targetID, input)
 			} else {
 				if name == "" {
 					return fmt.Errorf("--name is required")
@@ -887,11 +891,11 @@ func newMilestoneCmd() *cobra.Command {
 	list := &cobra.Command{
 		Use: "list", Aliases: []string{"ls"}, Short: "List a project's milestones", Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			p, err := resolveProject(project)
+			projectID, err := projectIDFor(project)
 			if err != nil {
 				return err
 			}
-			ms, err := lc.Milestones(p.ID, 0)
+			ms, err := lc.Milestones(projectID, 0)
 			if err != nil {
 				return err
 			}
@@ -977,11 +981,11 @@ func newProjectUpdateCmd() *cobra.Command {
 	list := &cobra.Command{
 		Use: "list <project>", Aliases: []string{"ls"}, Short: "List a project's status updates, newest first", Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			p, err := resolveProject(args[0])
+			projectID, err := projectIDFor(args[0])
 			if err != nil {
 				return err
 			}
-			us, err := lc.ProjectUpdates(p.ID, effectiveLimit(limit, all))
+			us, err := lc.ProjectUpdates(projectID, effectiveLimit(limit, all))
 			if err != nil {
 				return err
 			}
