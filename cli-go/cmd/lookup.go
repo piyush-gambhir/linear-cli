@@ -13,11 +13,12 @@ import (
 )
 
 var (
-	uuidRe       = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
-	identifierRe = regexp.MustCompile(`(?i)\b([a-z][a-z0-9]{0,9}-[0-9]{1,7})\b`)
-	issueURLRe   = regexp.MustCompile(`(?i)linear\.app/[^/]+/issue/([a-z][a-z0-9]{0,9}-[0-9]+)`)
-	projectURLRe = regexp.MustCompile(`(?i)linear\.app/[^/]+/project/[^/?#]*?-?([0-9a-f]{12})(?:[/?#]|$)`)
-	numberRe     = regexp.MustCompile(`^[0-9]+$`)
+	uuidRe        = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+	identifierRe  = regexp.MustCompile(`(?i)\b([a-z][a-z0-9]{0,9}-[0-9]{1,7})\b`)
+	issueURLRe    = regexp.MustCompile(`(?i)linear\.app/[^/]+/issue/([a-z][a-z0-9]{0,9}-[0-9]+)`)
+	projectURLRe  = regexp.MustCompile(`(?i)linear\.app/[^/]+/project/[^/?#]*?-?([0-9a-f]{12})(?:[/?#]|$)`)
+	projectSlugRe = regexp.MustCompile(`^[0-9a-f]{12}$`)
+	numberRe      = regexp.MustCompile(`^[0-9]+$`)
 )
 
 func isUUID(s string) bool { return uuidRe.MatchString(s) }
@@ -195,19 +196,26 @@ func resolveTeams(refs []string) ([]*client.Team, error) {
 // resolveUser accepts @me/me, an email, a display name or name, or an id.
 // It returns "" for none/unassigned.
 func resolveUser(ref string) (string, error) {
+	_, id, err := resolveUserRecord(ref)
+	return id, err
+}
+
+// resolveUserRecord behaves like resolveUser and also returns the fetched user
+// record when a query was needed so callers can avoid a duplicate user(id) lookup.
+func resolveUserRecord(ref string) (*client.User, string, error) {
 	ref = strings.TrimSpace(ref)
 	switch strings.ToLower(ref) {
 	case "", "none", "null", "unassigned", "-":
-		return "", nil
+		return nil, "", nil
 	case "@me", "me", "self":
 		u, err := viewer()
 		if err != nil {
-			return "", err
+			return nil, "", err
 		}
-		return u.ID, nil
+		return u, u.ID, nil
 	}
 	if isUUID(ref) {
-		return ref, nil
+		return nil, ref, nil
 	}
 	var filter map[string]any
 	if strings.Contains(ref, "@") {
@@ -220,7 +228,7 @@ func resolveUser(ref string) (string, error) {
 	}
 	users, err := lc.Users(filter, false, 10)
 	if err != nil {
-		return "", err
+		return nil, "", err
 	}
 	if len(users) == 0 && !strings.Contains(ref, "@") {
 		users, err = lc.Users(map[string]any{"or": []any{
@@ -228,20 +236,20 @@ func resolveUser(ref string) (string, error) {
 			map[string]any{"name": map[string]any{"containsIgnoreCase": ref}},
 		}}, false, 10)
 		if err != nil {
-			return "", err
+			return nil, "", err
 		}
 	}
 	switch len(users) {
 	case 0:
-		return "", fmt.Errorf("user %q not found (see 'linear user list')", ref)
+		return nil, "", fmt.Errorf("user %q not found (see 'linear user list')", ref)
 	case 1:
-		return users[0].ID, nil
+		return &users[0], users[0].ID, nil
 	default:
 		var names []string
 		for _, u := range users {
 			names = append(names, fmt.Sprintf("%s <%s>", u.DisplayName, u.Email))
 		}
-		return "", fmt.Errorf("user %q matches several people: %s; use an email", ref, strings.Join(names, ", "))
+		return nil, "", fmt.Errorf("user %q matches several people: %s; use an email", ref, strings.Join(names, ", "))
 	}
 }
 
@@ -557,17 +565,49 @@ func rememberLabel(l *client.Label) {
 	remember("label", l.Name, l.ID, team)
 }
 
-func resolveProject(ref string) (*client.Project, error) {
+// directProjectRef extracts a project UUID or 12-char hex slug directly from
+// a UUID, slug, or Linear project URL without making an API call.
+func directProjectRef(ref string) (string, bool) {
 	ref = strings.TrimSpace(ref)
 	if m := projectURLRe.FindStringSubmatch(ref); m != nil {
 		ref = m[1]
 	}
-	if isUUID(ref) || regexp.MustCompile(`^[0-9a-f]{12}$`).MatchString(ref) {
-		return lc.Project(ref)
+	if isUUID(ref) || projectSlugRe.MatchString(ref) {
+		return ref, true
+	}
+	return "", false
+}
+
+// projectIDFor returns a UUID/slug directly for commands whose GraphQL field
+// accepts both, falling back to resolveProject for names.
+func projectIDFor(ref string) (string, error) {
+	if id, ok := directProjectRef(ref); ok {
+		return id, nil
+	}
+	p, err := resolveProject(ref)
+	if err != nil {
+		return "", err
+	}
+	return p.ID, nil
+}
+
+func resolveProject(ref string) (*client.Project, error) {
+	p, _, err := resolveProjectDetail(ref)
+	return p, err
+}
+
+// resolveProjectDetail behaves like resolveProject and reports whether p
+// already includes projectDetailFields (fetched via lc.Project) rather than
+// the shorter projectFields (fetched via lc.Projects).
+func resolveProjectDetail(ref string) (*client.Project, bool, error) {
+	ref = strings.TrimSpace(ref)
+	if id, ok := directProjectRef(ref); ok {
+		p, err := lc.Project(id)
+		return p, err == nil, err
 	}
 	for _, e := range recent.Lookup(recentScope(), "project", ref) {
 		if p, err := lc.Project(e.ID); err == nil && strings.EqualFold(p.Name, ref) {
-			return p, nil
+			return p, true, nil
 		}
 	}
 	var projects []client.Project
@@ -576,15 +616,15 @@ func resolveProject(ref string) (*client.Project, error) {
 		projects, err = lc.Projects(map[string]any{"name": map[string]any{"eqIgnoreCase": ref}}, "", false, 5)
 		return len(projects) > 0, err
 	}); err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	switch len(projects) {
 	case 0:
-		return nil, fmt.Errorf("project %q not found (see 'linear project list')", ref)
+		return nil, false, fmt.Errorf("project %q not found (see 'linear project list')", ref)
 	case 1:
-		return &projects[0], nil
+		return &projects[0], false, nil
 	default:
-		return nil, fmt.Errorf("project name %q matches %d projects; use its id or URL", ref, len(projects))
+		return nil, false, fmt.Errorf("project name %q matches %d projects; use its id or URL", ref, len(projects))
 	}
 }
 
