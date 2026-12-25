@@ -220,6 +220,36 @@ func TestClaimNoticeFailsWhenItCannotBeRecorded(t *testing.T) {
 	}
 }
 
+func TestRecordAttemptFailsWhenUnwritable(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("needs POSIX permissions and a non-root user")
+	}
+	dir := t.TempDir()
+	if err := os.Chmod(dir, 0o555); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chmod(dir, 0o755) })
+	ch := &Checker{Repo: "o/r", CacheDir: dir}
+	if err := ch.RecordAttempt(); err == nil {
+		t.Fatal("RecordAttempt succeeded on a read-only directory")
+	}
+}
+
+func TestCachedRespectsAttemptedAt(t *testing.T) {
+	clk := &clock{time.Date(2026, 10, 4, 12, 0, 0, 0, time.UTC)}
+	ch := &Checker{Repo: "o/r", CacheDir: t.TempDir(), Now: clk.now}
+	if err := ch.RecordAttempt(); err != nil {
+		t.Fatal(err)
+	}
+	if latest, ok := ch.Cached(); !ok || latest != "" {
+		t.Fatalf("Cached() after RecordAttempt = (%q, %v), want (\"\", true)", latest, ok)
+	}
+	clk.t = clk.t.Add(CheckInterval + time.Minute)
+	if _, ok := ch.Cached(); ok {
+		t.Fatal("Cached() still fresh after CheckInterval elapsed")
+	}
+}
+
 func TestLatestFromTheReleasesRedirect(t *testing.T) {
 	for name, tc := range map[string]struct {
 		location string

@@ -23,6 +23,7 @@ const (
 
 type cacheFile struct {
 	CheckedAt       time.Time `json:"checked_at"`
+	AttemptedAt     time.Time `json:"attempted_at"`
 	LatestVersion   string    `json:"latest_version,omitempty"`
 	Error           string    `json:"error,omitempty"`
 	NotifiedVersion string    `json:"notified_version,omitempty"`
@@ -46,6 +47,12 @@ func (c *Checker) now() time.Time {
 
 func (c *Checker) cachePath() string { return filepath.Join(c.CacheDir, CacheFileName) }
 
+func (c *Checker) RecordAttempt() error {
+	cache, _ := c.read()
+	cache.AttemptedAt = c.now()
+	return c.write(cache)
+}
+
 func (c *Checker) Latest(ctx context.Context, force bool) (string, error) {
 	cache, _ := c.read()
 	if !force && c.fresh(cache.CheckedAt) {
@@ -68,7 +75,13 @@ func (c *Checker) Latest(ctx context.Context, force bool) (string, error) {
 
 func (c *Checker) Cached() (string, bool) {
 	cache, ok := c.read()
-	if !ok || !c.fresh(cache.CheckedAt) {
+	if !ok {
+		return "", false
+	}
+	if !c.fresh(cache.CheckedAt) {
+		if c.fresh(cache.AttemptedAt) {
+			return "", true
+		}
 		return "", false
 	}
 	if cache.Error != "" || !IsRelease(cache.LatestVersion) {
