@@ -100,6 +100,98 @@ func resolveTeam(ref string) (*client.Team, error) {
 	return team, nil
 }
 
+// resolveTeams resolves multiple team refs while batching uncached lookups
+// into a single teams query.
+func resolveTeams(refs []string) ([]*client.Team, error) {
+	resolved := make([]string, len(refs))
+	var ors []any
+	var toLookup []string
+	seen := map[string]bool{}
+	for i, r := range refs {
+		if r == "" {
+			r = defaultTeamRef()
+		}
+		resolved[i] = r
+		if _, ok := teamCache[strings.ToLower(r)]; ok || r == "" {
+			continue
+		}
+		key := strings.ToLower(r)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		toLookup = append(toLookup, r)
+		if isUUID(r) {
+			ors = append(ors, map[string]any{"id": map[string]any{"eq": r}})
+		} else {
+			ors = append(ors,
+				map[string]any{"key": map[string]any{"eqIgnoreCase": r}},
+				map[string]any{"name": map[string]any{"eqIgnoreCase": r}},
+			)
+		}
+	}
+	if len(toLookup) > 0 {
+		fetched, err := lc.Teams(map[string]any{"or": ors}, false, 0)
+		if err != nil {
+			return nil, err
+		}
+		for _, ref := range toLookup {
+			var team *client.Team
+			if isUUID(ref) {
+				for i := range fetched {
+					if strings.EqualFold(fetched[i].ID, ref) {
+						team = &fetched[i]
+						break
+					}
+				}
+				if team == nil {
+					t, err := lc.Team(ref)
+					if err != nil {
+						return nil, err
+					}
+					team = t
+				}
+			} else {
+				var matched []*client.Team
+				for i := range fetched {
+					if strings.EqualFold(fetched[i].Key, ref) || strings.EqualFold(fetched[i].Name, ref) {
+						matched = append(matched, &fetched[i])
+					}
+				}
+				switch len(matched) {
+				case 0:
+					return nil, fmt.Errorf("team %q not found (see 'linear team list')", ref)
+				case 1:
+					team = matched[0]
+				default:
+					for _, t := range matched {
+						if strings.EqualFold(t.Key, ref) {
+							team = t
+						}
+					}
+					if team == nil {
+						return nil, fmt.Errorf("team %q is ambiguous; use its key", ref)
+					}
+				}
+			}
+			teamCache[strings.ToLower(ref)] = team
+		}
+	}
+	out := make([]*client.Team, len(refs))
+	for i, r := range resolved {
+		if r == "" {
+			t, err := resolveTeam("")
+			if err != nil {
+				return nil, err
+			}
+			out[i] = t
+			continue
+		}
+		out[i] = teamCache[strings.ToLower(r)]
+	}
+	return out, nil
+}
+
 // resolveUser accepts @me/me, an email, a display name or name, or an id.
 // It returns "" for none/unassigned.
 func resolveUser(ref string) (string, error) {
@@ -151,6 +243,123 @@ func resolveUser(ref string) (string, error) {
 		}
 		return "", fmt.Errorf("user %q matches several people: %s; use an email", ref, strings.Join(names, ", "))
 	}
+}
+
+// resolveUsers resolves multiple user refs using batched users queries with
+// limit 0 so multi-member matches are not truncated before ambiguity checks.
+func resolveUsers(refs []string) ([]string, error) {
+	out := make([]string, len(refs))
+	var toLookup []string
+	var ors []any
+	seen := map[string]bool{}
+	for i, raw := range refs {
+		ref := strings.TrimSpace(raw)
+		switch strings.ToLower(ref) {
+		case "", "none", "null", "unassigned", "-":
+			out[i] = ""
+			continue
+		case "@me", "me", "self":
+			u, err := viewer()
+			if err != nil {
+				return nil, err
+			}
+			out[i] = u.ID
+			continue
+		}
+		if isUUID(ref) {
+			out[i] = ref
+			continue
+		}
+		key := strings.ToLower(ref)
+		if seen[key] {
+			continue
+		}
+		seen[key] = true
+		toLookup = append(toLookup, ref)
+		if strings.Contains(ref, "@") {
+			ors = append(ors, map[string]any{"email": map[string]any{"eqIgnoreCase": ref}})
+		} else {
+			ors = append(ors,
+				map[string]any{"displayName": map[string]any{"eqIgnoreCase": ref}},
+				map[string]any{"name": map[string]any{"eqIgnoreCase": ref}},
+			)
+		}
+	}
+	resolved := map[string]string{}
+	if len(toLookup) > 0 {
+		exactUsers, err := lc.Users(map[string]any{"or": ors}, false, 0)
+		if err != nil {
+			return nil, err
+		}
+		matchesByKey := make(map[string][]client.User, len(toLookup))
+		var fallbackRefs []string
+		var fallbackOrs []any
+		for _, ref := range toLookup {
+			key := strings.ToLower(ref)
+			isEmail := strings.Contains(ref, "@")
+			var matches []client.User
+			for _, u := range exactUsers {
+				if isEmail {
+					if strings.EqualFold(u.Email, ref) {
+						matches = append(matches, u)
+					}
+				} else if strings.EqualFold(u.DisplayName, ref) || strings.EqualFold(u.Name, ref) {
+					matches = append(matches, u)
+				}
+			}
+			matchesByKey[key] = matches
+			if len(matches) == 0 && !isEmail {
+				fallbackRefs = append(fallbackRefs, ref)
+				fallbackOrs = append(fallbackOrs,
+					map[string]any{"displayName": map[string]any{"containsIgnoreCase": ref}},
+					map[string]any{"name": map[string]any{"containsIgnoreCase": ref}},
+				)
+			}
+		}
+		if len(fallbackRefs) > 0 {
+			fbUsers, err := lc.Users(map[string]any{"or": fallbackOrs}, false, 0)
+			if err != nil {
+				return nil, err
+			}
+			for _, ref := range fallbackRefs {
+				key := strings.ToLower(ref)
+				var matches []client.User
+				for _, u := range fbUsers {
+					if strings.Contains(strings.ToLower(u.DisplayName), key) || strings.Contains(strings.ToLower(u.Name), key) {
+						matches = append(matches, u)
+					}
+				}
+				matchesByKey[key] = matches
+			}
+		}
+		for _, ref := range toLookup {
+			matches := matchesByKey[strings.ToLower(ref)]
+			switch len(matches) {
+			case 0:
+				return nil, fmt.Errorf("user %q not found (see 'linear user list')", ref)
+			case 1:
+				resolved[strings.ToLower(ref)] = matches[0].ID
+			default:
+				var names []string
+				for _, u := range matches {
+					names = append(names, fmt.Sprintf("%s <%s>", u.DisplayName, u.Email))
+				}
+				return nil, fmt.Errorf("user %q matches several people: %s; use an email", ref, strings.Join(names, ", "))
+			}
+		}
+	}
+	for i, raw := range refs {
+		ref := strings.TrimSpace(raw)
+		switch strings.ToLower(ref) {
+		case "", "none", "null", "unassigned", "-", "@me", "me", "self":
+			continue
+		}
+		if isUUID(ref) {
+			continue
+		}
+		out[i] = resolved[strings.ToLower(ref)]
+	}
+	return out, nil
 }
 
 var stateTypes = map[string]bool{"triage": true, "backlog": true, "unstarted": true, "started": true, "completed": true, "canceled": true}

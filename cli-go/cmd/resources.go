@@ -746,7 +746,7 @@ func newProjectWriteCmd(update bool) *cobra.Command {
 				}
 				input["content"] = text
 			}
-			if changed(cmd, "lead") {
+			if changed(cmd, "lead") && !changed(cmd, "member") {
 				id, err := resolveUser(lead)
 				if err != nil {
 					return err
@@ -774,13 +774,17 @@ func newProjectWriteCmd(update bool) *cobra.Command {
 				input["statusId"] = id
 			}
 			if changed(cmd, "member") {
-				var ids []string
-				for _, m := range members {
-					id, err := resolveUser(m)
-					if err != nil {
-						return err
-					}
-					ids = append(ids, id)
+				refs := members
+				if changed(cmd, "lead") {
+					refs = append([]string{lead}, members...)
+				}
+				ids, err := resolveUsers(refs)
+				if err != nil {
+					return err
+				}
+				if changed(cmd, "lead") {
+					input["leadId"] = nilIfEmpty(ids[0])
+					ids = ids[1:]
 				}
 				input["memberIds"] = ids
 			}
@@ -789,13 +793,13 @@ func newProjectWriteCmd(update bool) *cobra.Command {
 				if len(refs) == 0 {
 					refs = []string{""}
 				}
-				var ids []string
-				for _, r := range refs {
-					t, err := resolveTeam(r)
-					if err != nil {
-						return err
-					}
-					ids = append(ids, t.ID)
+				resolvedTeams, err := resolveTeams(refs)
+				if err != nil {
+					return err
+				}
+				ids := make([]string, len(resolvedTeams))
+				for i, t := range resolvedTeams {
+					ids[i] = t.ID
 				}
 				input["teamIds"] = ids
 			}
