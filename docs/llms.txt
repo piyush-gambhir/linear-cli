@@ -8,7 +8,7 @@ This is the machine-readable manual for the `linear` command-line tool, for LLMs
 
 - **Binary:** `linear`
 - **Unaffiliated:** independent open-source project; not affiliated with or endorsed by Linear.
-- **Platforms:** macOS, Linux, Windows (amd64, arm64; no windows/arm64). Go 1.27.4+ to build from source.
+- **Platforms:** macOS, Linux, Windows (amd64, arm64; no windows/arm64). Go 1.27.5+ to build from source.
 - **Agent-friendly:** `-o json|yaml`, `--read-only`, `--no-input`, env-var configuration, data on stdout and messages on stderr, JSON errors under `-o json`.
 
 ## Links

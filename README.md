@@ -20,7 +20,7 @@ linear issue done
 
 ```bash
 curl -sSfL https://raw.githubusercontent.com/piyush-gambhir/linear-cli/main/install.sh | sh
-# or from source (Go 1.27.4+)
+# or from source (Go 1.27.5+)
 git clone https://github.com/piyush-gambhir/linear-cli && cd linear-cli/cli-go && make install
 ```
 
