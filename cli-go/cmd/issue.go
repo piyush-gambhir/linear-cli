@@ -785,6 +785,34 @@ func renderIssueResult(issue *client.Issue) error {
 	return renderOne(issue, issueTable)
 }
 
+func hasNonUUIDToken(values []string) bool {
+	for _, n := range values {
+		for _, part := range strings.Split(n, ",") {
+			if part = strings.TrimSpace(part); part != "" && !isUUID(part) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (f *issueFields) needsCurrentTeam(cmd *cobra.Command) bool {
+	if changed(cmd, "state") && !isUUID(f.state) {
+		return true
+	}
+	if changed(cmd, "cycle") && !isNone(f.cycle) && !isUUID(f.cycle) {
+		return true
+	}
+	return (changed(cmd, "label") && hasNonUUIDToken(f.labels)) ||
+		(changed(cmd, "add-label") && hasNonUUIDToken(f.addLabels)) ||
+		(changed(cmd, "remove-label") && hasNonUUIDToken(f.removeLabels))
+}
+
+func (f *issueFields) needsCurrentProject(cmd *cobra.Command) bool {
+	// Even a UUID milestone requires projectID != "" inside issueFields.apply.
+	return changed(cmd, "milestone") && !isNone(f.milestone) && !changed(cmd, "project")
+}
+
 func newIssueUpdateCmd() *cobra.Command {
 	var (
 		f    issueFields
@@ -809,11 +837,21 @@ Examples:
 			if err != nil {
 				return err
 			}
-			current, err := lc.Issue(id)
-			if err != nil {
-				return err
+			if team == "" && !changed(cmd, "title", "description", "description-file", "assignee", "state", "priority", "estimate", "due", "project", "milestone", "cycle", "parent", "label", "add-label", "remove-label") {
+				return fmt.Errorf("nothing to change; pass at least one field flag (see --help)")
 			}
-			teamID := current.Team.ID
+			targetID, teamID, projectID := id, "", ""
+			if (team == "" && f.needsCurrentTeam(cmd)) || f.needsCurrentProject(cmd) {
+				current, err := lc.Issue(id)
+				if err != nil {
+					return err
+				}
+				targetID = current.ID
+				teamID = current.Team.ID
+				if current.Project != nil {
+					projectID = current.Project.ID
+				}
+			}
 			input := map[string]any{}
 			if team != "" {
 				t, err := resolveTeam(team)
@@ -822,17 +860,13 @@ Examples:
 				}
 				input["teamId"], teamID = t.ID, t.ID
 			}
-			projectID := ""
-			if current.Project != nil {
-				projectID = current.Project.ID
-			}
 			if err := f.apply(cmd, input, teamID, projectID); err != nil {
 				return err
 			}
 			if len(input) == 0 {
 				return fmt.Errorf("nothing to change; pass at least one field flag (see --help)")
 			}
-			issue, err := lc.UpdateIssue(current.ID, input)
+			issue, err := lc.UpdateIssue(targetID, input)
 			if err != nil {
 				return err
 			}
