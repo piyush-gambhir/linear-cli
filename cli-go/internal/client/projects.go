@@ -61,7 +61,8 @@ func (c *Client) ArchiveProject(id string, archive bool) error {
 }
 
 func (c *Client) DeleteProject(id string) error {
-	return c.MutatePayload(`mutation($id: String!) { projectDelete(id: $id) { success } }`, map[string]any{"id": id}, "projectDelete", "", nil)
+	err := c.MutatePayload(`mutation($id: String!) { projectDelete(id: $id) { success } }`, map[string]any{"id": id}, "projectDelete", "", nil)
+	return wrapNotFound(err, "project "+id)
 }
 
 func (c *Client) ProjectStatuses() ([]ProjectStatus, error) {
