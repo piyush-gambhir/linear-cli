@@ -24,14 +24,61 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+
+      - name: Detect relevant changes
+        id: changes
+        working-directory: .
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          run_job() {
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "running build: $1"
+            exit 0
+          }
+          if [[ "$EVENT_NAME" != "pull_request" ]]; then
+            run_job "non-pull_request event ($EVENT_NAME)"
+          fi
+          if ! git rev-parse --verify -q HEAD^1 >/dev/null || ! git rev-parse --verify -q HEAD^2 >/dev/null; then
+            run_job "PR merge parents unavailable (fail-open)"
+          fi
+          tmp="$(mktemp)"
+          trap 'rm -f "$tmp"' EXIT
+          if ! git diff --no-renames --name-only -z HEAD^1 HEAD > "$tmp"; then
+            run_job "git diff failed (fail-open)"
+          fi
+          files_count=0
+          while IFS= read -r -d '' f; do
+            files_count=$((files_count + 1))
+            case "$f" in
+              cli-go/*|docs/llms.txt|.github/*|Makefile)
+                run_job "matched relevant path: $f"
+                ;;
+              docs/*|linear/*|install.sh|LICENSE|*.md)
+                ;;
+              *)
+                run_job "unknown path (fail-open): $f"
+                ;;
+            esac
+          done < "$tmp"
+          if [[ "$files_count" -eq 0 ]]; then
+            run_job "empty diff (fail-open)"
+          fi
+          echo "run=false" >> "$GITHUB_OUTPUT"
+          echo "skipping build: all $files_count changed file(s) outside Go CLI scope"
 
       - name: Set up Go
+        if: steps.changes.outputs.run == 'true'
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
         id: go
         with:
           go-version-file: cli-go/go.mod
           cache: false
       - name: Restore Go build and module cache
+        if: steps.changes.outputs.run == 'true'
         id: go-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -42,13 +89,14 @@ jobs:
           restore-keys: |
             go-ci-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go.outputs.go-version }}-
       - name: Restore Go analysis tools cache
+        if: steps.changes.outputs.run == 'true'
         id: go-tools-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.go.outputs.GOPATH }}/ci-tools
           key: go-tools-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go.outputs.go-version }}-staticcheck-v0.8.2-govulncheck-v1.10.0
       - name: Install Go analysis tools
-        if: steps.go-tools-cache.outputs.cache-hit != 'true'
+        if: steps.changes.outputs.run == 'true' && steps.go-tools-cache.outputs.cache-hit != 'true'
         env:
           GOBIN: ${{ steps.go.outputs.GOPATH }}/ci-tools
         run: |
@@ -57,46 +105,75 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
 
       - name: Verify formatting
+        if: steps.changes.outputs.run == 'true'
         run: test -z "$(gofmt -l .)" || (echo 'Run gofmt -s -w .'; gofmt -l .; exit 1)
 
       - name: Build
-        run: go build -v ./...
+        if: steps.changes.outputs.run == 'true'
+        run: go build ./...
 
       - name: Build every release platform
+        if: steps.changes.outputs.run == 'true'
+        shell: bash
         run: |
-          for t in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64; do
-            echo "building $t"
-            GOOS=${t%/*} GOARCH=${t#*/} CGO_ENABLED=0 go build -o /dev/null . || exit 1
+          set -euo pipefail
+          log_dir="$(mktemp -d)"
+          trap 'rm -rf "$log_dir"' EXIT
+          targets=(linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64)
+          pids=()
+          for t in "${targets[@]}"; do
+            log="$log_dir/${t//\//-}.log"
+            (GOOS="${t%/*}" GOARCH="${t#*/}" CGO_ENABLED=0 go build -o /dev/null .) >"$log" 2>&1 &
+            pids+=("$!")
           done
+          failed=0
+          for i in "${!targets[@]}"; do
+            t="${targets[$i]}"
+            rc=0
+            wait "${pids[$i]}" || rc=$?
+            echo "::group::build $t (exit $rc)"
+            cat "$log_dir/${t//\//-}.log"
+            echo "::endgroup::"
+            if [[ "$rc" -ne 0 ]]; then
+              failed=1
+            fi
+          done
+          exit "$failed"
 
       - name: Vet
+        if: steps.changes.outputs.run == 'true'
         run: go vet ./...
 
       - name: Scan vulnerabilities
+        if: steps.changes.outputs.run == 'true'
         run: '"${{ steps.go.outputs.GOPATH }}/ci-tools/govulncheck" ./...'
 
       - name: Static analysis
+        if: steps.changes.outputs.run == 'true'
         run: '"${{ steps.go.outputs.GOPATH }}/ci-tools/staticcheck" -checks=all,-ST1000,-ST1003,-ST1005 ./...'
 
       - name: Test
-        run: go test -race -count=1 -v ./...
+        if: steps.changes.outputs.run == 'true'
+        run: go test -race -count=1 ./...
 
       - name: Verify source installation
+        if: steps.changes.outputs.run == 'true'
         run: |
           install_dir="$(mktemp -d)"
           make install "INSTALL_DIR=$install_dir"
           "$install_dir/linear" version
 
       - name: Check command documentation
+        if: steps.changes.outputs.run == 'true'
         run: bash scripts/check-llms.sh
       - name: Save Go analysis tools cache
-        if: github.ref == 'refs/heads/main' && steps.go-tools-cache.outputs.cache-hit != 'true'
+        if: steps.changes.outputs.run == 'true' && github.ref == 'refs/heads/main' && steps.go-tools-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.go.outputs.GOPATH }}/ci-tools
           key: ${{ steps.go-tools-cache.outputs.cache-primary-key }}
       - name: Save Go build and module cache
-        if: github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true'
+        if: steps.changes.outputs.run == 'true' && github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
