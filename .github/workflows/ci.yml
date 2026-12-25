@@ -27,9 +27,34 @@ jobs:
 
       - name: Set up Go
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        id: go
         with:
           go-version-file: cli-go/go.mod
-          cache-dependency-path: cli-go/go.sum
+          cache: false
+      - name: Restore Go build and module cache
+        id: go-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ steps.go.outputs.GOMODCACHE }}
+            ${{ steps.go.outputs.GOCACHE }}
+          key: go-ci-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go.outputs.go-version }}-${{ hashFiles('cli-go/go.sum') }}
+          restore-keys: |
+            go-ci-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go.outputs.go-version }}-
+      - name: Restore Go analysis tools cache
+        id: go-tools-cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.go.outputs.GOPATH }}/ci-tools
+          key: go-tools-${{ runner.os }}-${{ runner.arch }}-go${{ steps.go.outputs.go-version }}-staticcheck-v0.8.2-govulncheck-v1.10.0
+      - name: Install Go analysis tools
+        if: steps.go-tools-cache.outputs.cache-hit != 'true'
+        env:
+          GOBIN: ${{ steps.go.outputs.GOPATH }}/ci-tools
+        run: |
+          mkdir -p "$GOBIN"
+          go install honnef.co/go/tools/cmd/staticcheck@v0.8.2
+          go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
 
       - name: Verify formatting
         run: test -z "$(gofmt -l .)" || (echo 'Run gofmt -s -w .'; gofmt -l .; exit 1)
@@ -48,10 +73,10 @@ jobs:
         run: go vet ./...
 
       - name: Scan vulnerabilities
-        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...
+        run: '"${{ steps.go.outputs.GOPATH }}/ci-tools/govulncheck" ./...'
 
       - name: Static analysis
-        run: go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 -checks=all,-ST1000,-ST1003,-ST1005 ./...
+        run: '"${{ steps.go.outputs.GOPATH }}/ci-tools/staticcheck" -checks=all,-ST1000,-ST1003,-ST1005 ./...'
 
       - name: Test
         run: go test -race -count=1 -v ./...
@@ -64,4 +89,17 @@ jobs:
 
       - name: Check command documentation
         run: bash scripts/check-llms.sh
-
+      - name: Save Go analysis tools cache
+        if: github.ref == 'refs/heads/main' && steps.go-tools-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.go.outputs.GOPATH }}/ci-tools
+          key: ${{ steps.go-tools-cache.outputs.cache-primary-key }}
+      - name: Save Go build and module cache
+        if: github.ref == 'refs/heads/main' && steps.go-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ steps.go.outputs.GOMODCACHE }}
+            ${{ steps.go.outputs.GOCACHE }}
+          key: ${{ steps.go-cache.outputs.cache-primary-key }}
