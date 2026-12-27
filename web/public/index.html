@@ -38,21 +38,6 @@
         </nav>
         <div class="pitch">
           <div>
-            <small
-              ><svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="m18 16 4-4-4-4" />
-                <path d="m6 8-4 4 4 4" />
-                <path d="m14.5 4-5 16" /></svg
-              >Issue tracking CLI · Open source</small
-            >
             <h1>Keep issues close to your code</h1>
             <p>
               Find your Linear issues, follow project milestones and update work
@@ -89,131 +74,11 @@
               ></a>
             </div>
           </div>
-          <div
-            role="group"
-            class="showcase issue"
-            aria-label="Interactive preview"
-          >
-            <div class="surface">
-              <div class="chrome">
-                <img
-                  class="mark"
-                  src="brands/linear.png"
-                  alt=""
-                  width="24"
-                  height="24"
-                /><strong>Linear CLI</strong><small>Sample</small>
-              </div>
-              <div class="stage" aria-live="polite">
-                <div class="scene">
-                  <small
-                    ><svg
-                      aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <circle cx="12" cy="12" r="1" />
-                      <circle cx="12" cy="12" r="10" />
-                    </svg>
-                    ENG-123 <span>In progress</span></small
-                  ><b>Fix login redirect</b
-                  ><code
-                    ><svg
-                      aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M15 6a9 9 0 0 0-9 9V3" />
-                      <circle cx="18" cy="6" r="3" />
-                      <circle cx="6" cy="18" r="3" />
-                    </svg>
-                    eng-123-fix-login</code
-                  >
-                </div>
-                <div class="scene" hidden>
-                  <small
-                    ><svg
-                      aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <circle cx="12" cy="12" r="1" />
-                      <circle cx="12" cy="12" r="10" />
-                    </svg>
-                    ENG-147 <span>In review</span></small
-                  ><b>Add keyboard navigation</b
-                  ><code
-                    ><svg
-                      aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M15 6a9 9 0 0 0-9 9V3" />
-                      <circle cx="18" cy="6" r="3" />
-                      <circle cx="6" cy="18" r="3" />
-                    </svg>
-                    eng-147-keyboard-nav</code
-                  >
-                </div>
-                <div class="scene" hidden>
-                  <small
-                    ><svg
-                      aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <circle cx="12" cy="12" r="1" />
-                      <circle cx="12" cy="12" r="10" />
-                    </svg>
-                    ENG-182 <span>Backlog</span></small
-                  ><b>Reduce image payloads</b
-                  ><code
-                    ><svg
-                      aria-hidden="true"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="1.8"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="M15 6a9 9 0 0 0-9 9V3" />
-                      <circle cx="18" cy="6" r="3" />
-                      <circle cx="6" cy="18" r="3" />
-                    </svg>
-                    eng-182-images</code
-                  >
-                </div>
-              </div>
-              <div class="switch" role="group" aria-label="Preview options">
-                <button aria-pressed="true">ENG-123</button
-                ><button aria-pressed="false">ENG-147</button
-                ><button aria-pressed="false">ENG-182</button>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
+      <a class="print-scene" href="#preview"
+        ><span><strong>Issue tracker</strong>Try the preview</span></a
+      >
       <div class="partners">
         <span
           ><img
@@ -235,12 +100,152 @@
       </div>
     </header>
     <main class="wrap">
-      <div class="story">
-        <h2>Follow an issue from your branch</h2>
-        <p>
-          Select an example issue. Each branch carries its issue identifier so
-          you can look up the discussion while staying in the terminal.
-        </p>
+      <div id="preview">
+        <div class="story">
+          <small
+            ><svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="m18 16 4-4-4-4" />
+              <path d="m6 8-4 4 4 4" />
+              <path d="m14.5 4-5 16" /></svg
+            >Issue tracking CLI · Open source</small
+          >
+          <h2>Follow an issue from your branch</h2>
+          <p>
+            Select an example issue. Each branch carries its issue identifier so
+            you can look up the discussion while staying in the terminal.
+          </p>
+        </div>
+        <div
+          role="group"
+          class="showcase issue"
+          aria-label="Interactive preview"
+        >
+          <div class="surface">
+            <div class="chrome">
+              <img
+                class="mark"
+                src="brands/linear.png"
+                alt=""
+                width="24"
+                height="24"
+              /><strong>Linear CLI</strong><small>Sample</small>
+            </div>
+            <div class="stage" aria-live="polite">
+              <div class="scene">
+                <small
+                  ><svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <circle cx="12" cy="12" r="1" />
+                    <circle cx="12" cy="12" r="10" />
+                  </svg>
+                  ENG-123 <span>In progress</span></small
+                ><b>Fix login redirect</b
+                ><code
+                  ><svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M15 6a9 9 0 0 0-9 9V3" />
+                    <circle cx="18" cy="6" r="3" />
+                    <circle cx="6" cy="18" r="3" />
+                  </svg>
+                  eng-123-fix-login</code
+                >
+              </div>
+              <div class="scene" hidden>
+                <small
+                  ><svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <circle cx="12" cy="12" r="1" />
+                    <circle cx="12" cy="12" r="10" />
+                  </svg>
+                  ENG-147 <span>In review</span></small
+                ><b>Add keyboard navigation</b
+                ><code
+                  ><svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M15 6a9 9 0 0 0-9 9V3" />
+                    <circle cx="18" cy="6" r="3" />
+                    <circle cx="6" cy="18" r="3" />
+                  </svg>
+                  eng-147-keyboard-nav</code
+                >
+              </div>
+              <div class="scene" hidden>
+                <small
+                  ><svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <circle cx="12" cy="12" r="1" />
+                    <circle cx="12" cy="12" r="10" />
+                  </svg>
+                  ENG-182 <span>Backlog</span></small
+                ><b>Reduce image payloads</b
+                ><code
+                  ><svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path d="M15 6a9 9 0 0 0-9 9V3" />
+                    <circle cx="18" cy="6" r="3" />
+                    <circle cx="6" cy="18" r="3" />
+                  </svg>
+                  eng-182-images</code
+                >
+              </div>
+            </div>
+            <div class="switch" role="group" aria-label="Preview options">
+              <button aria-pressed="true">ENG-123</button
+              ><button aria-pressed="false">ENG-147</button
+              ><button aria-pressed="false">ENG-182</button>
+            </div>
+          </div>
+        </div>
       </div>
       <section id="examples">
         <div>
