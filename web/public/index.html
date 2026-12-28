@@ -20,7 +20,11 @@
     <script>
       document.documentElement.classList.add("js");
     </script>
-    <script type="module" src="site.js"></script>
+    <script
+      type="module"
+      src="site.js"
+      onerror="document.documentElement.classList.remove('js')"
+    ></script>
   </head>
   <body>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
@@ -72,7 +76,7 @@
                   <a href="#setup" class="all-steps">All the steps <svg class="icon" aria-hidden="true"><use href="#down" /></svg></a>
                 </div>
               </div>
-              <div class="way" role="tabpanel" id="way-install" aria-labelledby="way-1">
+              <div class="way off" role="tabpanel" id="way-install" aria-labelledby="way-1">
                 <div>
                   <p>For macOS and Linux. Read the script first if you like.</p>
                   <code class="what" id="copy-install">curl -sSfL https://raw.githubusercontent.com/piyush-gambhir/linear-cli/main/install.sh | sh</code>
@@ -82,7 +86,7 @@
                   <a href="#setup" class="all-steps">All the steps <svg class="icon" aria-hidden="true"><use href="#down" /></svg></a>
                 </div>
               </div>
-              <div class="way" role="tabpanel" id="way-sign-in" aria-labelledby="way-2">
+              <div class="way off" role="tabpanel" id="way-sign-in" aria-labelledby="way-2">
                 <div>
                   <p>Approve it in your browser, or paste an API key.</p>
                   <code class="what" id="copy-sign-in">linear auth login</code>
@@ -133,7 +137,7 @@ ENG-182  Backlog      Low       priya     Reduce image payloads    2026-12-27</p
               </div>
             </div>
 
-            <div class="session" role="tabpanel" id="session-1" aria-labelledby="ask-1">
+            <div class="session off" role="tabpanel" id="session-1" aria-labelledby="ask-1">
               <div class="asked">
                 <h3>What is this branch about?</h3>
                 <div>
@@ -181,7 +185,7 @@ Comments:
               </div>
             </div>
 
-            <div class="session" role="tabpanel" id="session-2" aria-labelledby="ask-2">
+            <div class="session off" role="tabpanel" id="session-2" aria-labelledby="ask-2">
               <div class="asked">
                 <h3>The fix is up for review</h3>
                 <div>
@@ -218,7 +222,7 @@ cm3  priya   2026-12-27  PR is up: #42</pre>
       <section class="cards">
         <div class="wrap">
           <h2>Every card is one command</h2>
-          <p class="lead">Pick one to copy the command behind it. <span class="motion">Or throw it.</span></p>
+          <p class="lead needs-js">Pick one to copy the command behind it. <span class="motion">Or throw it.</span></p>
         </div>
         <ul class="fan">
           <li>
@@ -294,10 +298,11 @@ cm3  priya   2026-12-27  PR is up: #42</pre>
 
       <section class="wrap">
         <h2>You decide how far it can go</h2>
-        <div class="panel gate gate-locked gate-still" data-on="On. Your agent can look at everything and change nothing." data-off="Off. Your agent can do whatever your login allows.">
+        <div class="panel gate gate-locked" data-on="On. Your agent can read your workspace, but not change its issues or projects. It can still sign you out or file a public bug report about this tool." data-off="Off. Your agent can do whatever your login allows.">
           <div class="panel-top">
-            <button type="button" role="switch" aria-checked="true" class="gate-switch"><i aria-hidden="true"></i>--read-only</button>
-            <p class="gate-note soft" aria-live="polite">On. Your agent can look at everything and change nothing.</p>
+            <button type="button" role="switch" aria-checked="true" class="gate-switch needs-js"><i aria-hidden="true"></i>--read-only</button>
+            <p class="gate-note soft needs-js" aria-live="polite">On. Your agent can read your workspace, but not change its issues or projects. It can still sign you out or file a public bug report about this tool.</p>
+            <p class="no-js soft">With --read-only, commands that change issues or projects are stopped. Your agent can still sign you out or file a public bug report about this tool.</p>
           </div>
           <div aria-hidden="true">
             <div class="gate-ends"><span>Your agent</span><span>Linear</span></div>
@@ -311,19 +316,19 @@ cm3  priya   2026-12-27  PR is up: #42</pre>
           </div>
         </div>
         <div class="proofs">
-          <div>
+          <div class="proof">
             <h3>It checks before it acts</h3>
-            <p>An agent can ask whether a command reads or writes. Nothing runs, and nothing is sent.</p>
+            <p>An agent can ask whether a command reads or writes. Nothing runs, and nothing is sent to Linear.</p>
             <pre class="terminal">linear commands resolve -- issue delete ENG-123 | jq -c '{command, effect}'
 <span class="dim">{"command":"linear issue delete","effect":"remote_write"}</span></pre>
           </div>
-          <div>
+          <div class="proof">
             <h3>It never sits waiting</h3>
             <p>With --no-input on, a question becomes an error, so the agent can come back to you.</p>
             <pre class="terminal">linear --no-input issue delete ENG-123
 <span class="stop">Error: Move ENG-123 (Fix login redirect) to the trash needs confirmation; pass --yes</span></pre>
           </div>
-          <div>
+          <div class="proof">
             <h3>Mistakes come back as data</h3>
             <p>Ask for JSON and errors are JSON too, so the agent can tell what went wrong.</p>
             <pre class="terminal">linear issue get ENG-999 -o json
@@ -369,10 +374,6 @@ cm3  priya   2026-12-27  PR is up: #42</pre>
               <h3>Try it</h3>
               <p>You get a table. Add -o json when something else will read it.</p>
               <div class="line"><code>linear issue mine</code></div>
-              <pre class="terminal" tabindex="0" aria-label="Output"><span class="dim">ID       STATE        PRIORITY  ASSIGNEE  TITLE                    UPDATED</span>
-ENG-123  In Progress  High      priya     Fix login redirect       2026-12-27
-ENG-147  In Review    Medium    priya     Add keyboard navigation  2026-12-27
-ENG-182  Backlog      Low       priya     Reduce image payloads    2026-12-27</pre>
             </div>
           </li>
           <li>
@@ -385,14 +386,17 @@ ENG-182  Backlog      Low       priya     Reduce image payloads    2026-12-27</p
         </ol>
       </section>
 
-      <section id="commands" class="wrap split">
+      <section id="commands" class="wrap split folded">
         <div>
           <h2>Every command</h2>
           <p>All of them, from the program’s own help.</p>
           <label class="search"><span class="sr-only">Find a command</span><svg class="icon" aria-hidden="true"><use href="#search" /></svg><input type="search" placeholder="Search commands or flags" autocomplete="off" spellcheck="false" /></label>
           <p role="status"></p>
         </div>
-        <div class="reference"><!-- reference --></div>
+        <div>
+          <div class="reference"><!-- reference --></div>
+          <button type="button" class="show-all">Show all the commands</button>
+        </div>
       </section>
 
       <section id="questions" class="wrap split">
