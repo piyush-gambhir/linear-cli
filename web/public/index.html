@@ -1,5 +1,8 @@
 <!doctype html>
-<html lang="en">
+<html
+  lang="en"
+  style="--accent: oklch(0.72 0.13 282); --highlight: oklch(0.91 0.19 115)"
+>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -8,441 +11,438 @@
       name="description"
       content="Find your Linear issues, follow project milestones and update work from the branch you already have open."
     />
+    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0a0d10" />
+    <link rel="canonical" href="https://projects.piyushgambhir.com/linear-cli/" />
+    <link rel="icon" href="brands/linear.png" />
+    <link rel="preload" href="sans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="site.css" />
-    <script defer src="site.js"></script>
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
+    <script type="module" src="site.js"></script>
   </head>
-  <body id="top" style="--tone: #c8bdff">
-    <header>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" /></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5" /></symbol>
+      <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" /></symbol>
+      <symbol id="shuffle" viewBox="0 0 24 24"><path d="m18 14 4 4-4 4" /><path d="m18 2 4 4-4 4" /><path d="M2 18h1.973a4 4 0 0 0 3.3-1.7l5.454-8.6a4 4 0 0 1 3.3-1.7H22" /><path d="M2 6h1.972a4 4 0 0 1 3.6 2.2" /><path d="M22 18h-6.041a4 4 0 0 1-3.3-1.8l-.359-.45" /></symbol>
+      <symbol id="github" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" /></symbol>
+      <symbol id="backlog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" stroke-dasharray="3.2 3.6" /></symbol>
+      <symbol id="progress" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 8.5a3.5 3.5 0 0 1 0 7Z" fill="currentColor" /></symbol>
+      <symbol id="review" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" /><path d="M12 8.5a3.5 3.5 0 1 1-3.5 3.5H12Z" fill="currentColor" /></symbol>
+    </svg>
+
+    <header class="site-header on-field">
       <div class="wrap">
+        <a href="#top" class="brand"><img class="logo" src="brands/linear.png" alt="" width="24" height="24" />Linear CLI</a>
         <nav aria-label="Main">
-          <a href="#top" class="brand"
-            ><img
-              class="mark"
-              src="brands/linear.png"
-              alt=""
-              width="24"
-              height="24"
-            />Linear CLI</a
-          >
-          <a href="#examples">Examples</a><a href="#setup">Setup</a>
-          <a href="#commands">Docs</a
-          ><a href="https://github.com/piyush-gambhir/linear-cli"
-            ><img
-              class="mark"
-              src="brands/github.png"
-              alt=""
-              width="24"
-              height="24"
-            />GitHub</a
-          >
+          <a href="#commands">Commands</a>
+          <a href="#questions" class="wide">Questions</a>
+          <a href="https://github.com/piyush-gambhir/linear-cli" class="wide"><svg class="icon icon-fill" aria-hidden="true"><use href="#github" /></svg>GitHub</a>
+          <a href="#commands" class="find" aria-label="Search the commands"><svg class="icon" aria-hidden="true"><use href="#search" /></svg></a>
         </nav>
-        <div class="pitch">
-          <div>
-            <h1>Keep issues close to your code</h1>
-            <p>
-              Find your Linear issues, follow project milestones and update work
-              from the branch you already have open.
-            </p>
-            <div class="actions">
-              <a class="action" href="#setup"
-                >Get started
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M5 12h14" />
-                  <path d="m12 5 7 7-7 7" /></svg
-              ></a>
-              <a href="#commands"
-                >Read docs
-                <svg
-                  aria-hidden="true"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.8"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M7 7h10v10" />
-                  <path d="M7 17 17 7" /></svg
-              ></a>
-            </div>
-          </div>
-        </div>
-      </div>
-      <a class="print-scene" href="#preview"
-        ><span><strong>Issue tracker</strong>Try the preview</span></a
-      >
-      <div class="partners">
-        <span
-          ><img
-            class="mark"
-            src="brands/linear.png"
-            alt=""
-            width="24"
-            height="24"
-          />Linear</span
-        ><span
-          ><img
-            class="mark"
-            src="brands/git.png"
-            alt=""
-            width="24"
-            height="24"
-          />Git</span
-        >
       </div>
     </header>
-    <main class="wrap">
-      <div id="preview">
-        <div class="story">
-          <small
-            ><svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="m18 16 4-4-4-4" />
-              <path d="m6 8-4 4 4 4" />
-              <path d="m14.5 4-5 16" /></svg
-            >Issue tracking CLI · Open source</small
-          >
-          <h2>Follow an issue from your branch</h2>
-          <p>
-            Select an example issue. Each branch carries its issue identifier so
-            you can look up the discussion while staying in the terminal.
-          </p>
-        </div>
-        <div
-          role="group"
-          class="showcase issue"
-          aria-label="Interactive preview"
-        >
-          <div class="surface">
-            <div class="chrome">
-              <img
-                class="mark"
-                src="brands/linear.png"
-                alt=""
-                width="24"
-                height="24"
-              /><strong>Linear CLI</strong><small>Sample</small>
+
+    <main>
+      <section class="hero" id="top">
+        <div class="hero-top">
+          <h1>Keep issues close to your code</h1>
+          <p>Find, start and finish Linear issues yourself, or hand them to your coding agent.</p>
+          <div class="setup">
+            <div class="setup-tabs">
+              <div role="tablist" aria-label="Ways to start" style="display: contents">
+                <button type="button" role="tab" id="way-0" aria-controls="way-agent" aria-selected="true">Agent</button>
+                <button type="button" role="tab" id="way-1" aria-controls="way-install">Install</button>
+                <button type="button" role="tab" id="way-2" aria-controls="way-sign-in">Sign in</button>
+              </div>
+              <a href="#setup" class="all-steps">All the steps <svg class="icon" aria-hidden="true"><use href="#down" /></svg></a>
             </div>
-            <div class="stage" aria-live="polite">
-              <div class="scene">
-                <small
-                  ><svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <circle cx="12" cy="12" r="1" />
-                    <circle cx="12" cy="12" r="10" />
-                  </svg>
-                  ENG-123 <span>In progress</span></small
-                ><b>Fix login redirect</b
-                ><code
-                  ><svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M15 6a9 9 0 0 0-9 9V3" />
-                    <circle cx="18" cy="6" r="3" />
-                    <circle cx="6" cy="18" r="3" />
-                  </svg>
-                  eng-123-fix-login</code
-                >
+            <div class="setup-ways">
+              <div class="way" role="tabpanel" id="way-agent" aria-labelledby="way-0">
+                <div>
+                  <p>Send this message to your coding agent.</p>
+                  <span class="what" id="copy-agent">Set up Linear CLI for me. Read https://projects.piyushgambhir.com/<wbr />linear-cli/llms.txt and install it. Let me sign in, and ask before you change an issue.</span>
+                </div>
+                <div class="way-do">
+                  <button type="button" class="main-button" data-copy="copy-agent"><svg class="icon" aria-hidden="true"><use href="#copy" /></svg><span data-label>Copy message</span></button>
+                  <a href="#setup" class="all-steps">All the steps <svg class="icon" aria-hidden="true"><use href="#down" /></svg></a>
+                </div>
               </div>
-              <div class="scene" hidden>
-                <small
-                  ><svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <circle cx="12" cy="12" r="1" />
-                    <circle cx="12" cy="12" r="10" />
-                  </svg>
-                  ENG-147 <span>In review</span></small
-                ><b>Add keyboard navigation</b
-                ><code
-                  ><svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M15 6a9 9 0 0 0-9 9V3" />
-                    <circle cx="18" cy="6" r="3" />
-                    <circle cx="6" cy="18" r="3" />
-                  </svg>
-                  eng-147-keyboard-nav</code
-                >
+              <div class="way" role="tabpanel" id="way-install" aria-labelledby="way-1">
+                <div>
+                  <p>For macOS and Linux. Read the script first if you like.</p>
+                  <code class="what" id="copy-install">curl -sSfL https://raw.githubusercontent.com/piyush-gambhir/linear-cli/main/install.sh | sh</code>
+                </div>
+                <div class="way-do">
+                  <button type="button" class="main-button" data-copy="copy-install"><svg class="icon" aria-hidden="true"><use href="#copy" /></svg><span data-label>Copy command</span></button>
+                  <a href="#setup" class="all-steps">All the steps <svg class="icon" aria-hidden="true"><use href="#down" /></svg></a>
+                </div>
               </div>
-              <div class="scene" hidden>
-                <small
-                  ><svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <circle cx="12" cy="12" r="1" />
-                    <circle cx="12" cy="12" r="10" />
-                  </svg>
-                  ENG-182 <span>Backlog</span></small
-                ><b>Reduce image payloads</b
-                ><code
-                  ><svg
-                    aria-hidden="true"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="1.8"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="M15 6a9 9 0 0 0-9 9V3" />
-                    <circle cx="18" cy="6" r="3" />
-                    <circle cx="6" cy="18" r="3" />
-                  </svg>
-                  eng-182-images</code
-                >
+              <div class="way" role="tabpanel" id="way-sign-in" aria-labelledby="way-2">
+                <div>
+                  <p>Approve it in your browser, or paste an API key.</p>
+                  <code class="what" id="copy-sign-in">linear auth login</code>
+                </div>
+                <div class="way-do">
+                  <button type="button" class="main-button" data-copy="copy-sign-in"><svg class="icon" aria-hidden="true"><use href="#copy" /></svg><span data-label>Copy command</span></button>
+                  <a href="#setup" class="all-steps">All the steps <svg class="icon" aria-hidden="true"><use href="#down" /></svg></a>
+                </div>
               </div>
-            </div>
-            <div class="switch" role="group" aria-label="Preview options">
-              <button aria-pressed="true">ENG-123</button
-              ><button aria-pressed="false">ENG-147</button
-              ><button aria-pressed="false">ENG-182</button>
             </div>
           </div>
         </div>
-      </div>
-      <section id="examples">
-        <div>
-          <h2>Commands</h2>
-          <div class="choices" role="group" aria-label="Examples">
-            <button aria-controls="panel-0" aria-pressed="true">Connect</button
-            ><button aria-controls="panel-1" aria-pressed="false">Find</button
-            ><button aria-controls="panel-2" aria-pressed="false">
-              Inspect
+        <!-- dots -->
+      </section>
+
+      <section id="examples" class="wrap">
+        <h2>Your branch already knows the issue</h2>
+        <p class="lead">Real commands with sample data. Nothing runs on your account.</p>
+        <div class="demo">
+          <div class="demo-tabs" role="tablist" aria-label="Command examples">
+            <button type="button" role="tab" id="ask-0" aria-controls="session-0" aria-selected="true">My issues</button>
+            <button type="button" role="tab" id="ask-1" aria-controls="session-1">This branch</button>
+            <button type="button" role="tab" id="ask-2" aria-controls="session-2">Hand over</button>
+          </div>
+          <div class="demo-body">
+            <div class="session" role="tabpanel" id="session-0" aria-labelledby="ask-0">
+              <div class="asked">
+                <h3>What’s on my plate?</h3>
+                <div>
+                  <div class="line"><code>linear issue mine</code></div>
+                </div>
+                <p class="soft">Three open issues. The login redirect is in progress, keyboard navigation is waiting for review, and the image payloads are still in the backlog.</p>
+              </div>
+              <div class="result">
+                <div class="result-bar"><h4>Sample result</h4><button type="button" class="raw" aria-pressed="false">Raw output</button></div>
+                <div class="views">
+                  <pre class="terminal" tabindex="0" aria-label="Terminal output"><span class="dim">ID       STATE        PRIORITY  ASSIGNEE  TITLE                    UPDATED</span>
+ENG-123  In Progress  High      priya     Fix login redirect       2026-12-27
+ENG-147  In Review    Medium    priya     Add keyboard navigation  2026-12-27
+ENG-182  Backlog      Low       priya     Reduce image payloads    2026-12-27</pre>
+                  <div class="scene">
+                    <p class="scene-top"><span>Assigned to priya</span><span>3 open</span></p>
+                    <div class="row"><svg class="icon state-progress" aria-hidden="true"><use href="#progress" /></svg><span><b>Fix login redirect</b><small>ENG-123, In Progress</small></span><small>High</small></div>
+                    <div class="row"><svg class="icon state-review" aria-hidden="true"><use href="#review" /></svg><span><b>Add keyboard navigation</b><small>ENG-147, In Review</small></span><small>Medium</small></div>
+                    <div class="row"><svg class="icon soft" aria-hidden="true"><use href="#backlog" /></svg><span><b>Reduce image payloads</b><small>ENG-182, Backlog</small></span><small>Low</small></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="session" role="tabpanel" id="session-1" aria-labelledby="ask-1">
+              <div class="asked">
+                <h3>What is this branch about?</h3>
+                <div>
+                  <div class="line"><code>git branch --show-current</code></div>
+                  <div class="line"><code>linear issue get --comments 2</code></div>
+                </div>
+                <p class="soft">No issue number needed. It reads ENG-123 from the branch name, then shows you the issue and the talk around it.</p>
+              </div>
+              <div class="result">
+                <div class="result-bar"><h4>Sample result</h4><button type="button" class="raw" aria-pressed="false">Raw output</button></div>
+                <div class="views">
+                  <pre class="terminal" tabindex="0" aria-label="Terminal output">eng-123-fix-login
+
+<span class="dim">Using ENG-123 from git branch "eng-123-fix-login"</span>
+ENG-123  Fix login redirect
+
+State:       In Progress (started)
+Priority:    High
+Team:        Engineering (ENG)
+Assignee:    priya
+Creator:     sam
+Cycle:       24
+Labels:      bug
+Created:     2026-12-21
+Updated:     2026-12-27
+URL:         https://linear.app/acme/issue/ENG-123
+Branch:      eng-123-fix-login
+
+After signing in, people land on the home page instead of the page they asked for.
+
+Comments:
+
+  sam, 2026-12-26:
+    Only happens when the link has a query string.
+
+  priya, 2026-12-26:
+    Found it, the redirect drops everything after the question mark.</pre>
+                  <div class="scene">
+                    <p class="scene-top"><span>eng-123-fix-login</span><span>ENG-123</span></p>
+                    <div class="row tall"><svg class="icon state-progress" aria-hidden="true"><use href="#progress" /></svg><span><b>Fix login redirect</b>After signing in, people land on the home page instead of the page they asked for.</span></div>
+                    <div class="row"><span class="face">S</span><span><small>sam</small>Only happens when the link has a query string.</span></div>
+                    <div class="row"><span class="face me">P</span><span><small>priya</small>Found it, the redirect drops everything after the question mark.</span></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="session" role="tabpanel" id="session-2" aria-labelledby="ask-2">
+              <div class="asked">
+                <h3>The fix is up for review</h3>
+                <div>
+                  <div class="line"><code>linear issue move "In Review"</code></div>
+                  <div class="line"><code>linear issue comment -b "PR is up: #42"</code></div>
+                </div>
+                <p class="soft">ENG-123 is in review, and the team can see which pull request to open. You never left the branch.</p>
+              </div>
+              <div class="result">
+                <div class="result-bar"><h4>Sample result</h4><button type="button" class="raw" aria-pressed="false">Raw output</button></div>
+                <div class="views">
+                  <pre class="terminal" tabindex="0" aria-label="Terminal output"><span class="dim">Using ENG-123 from git branch "eng-123-fix-login"</span>
+ENG-123: In Progress -> In Review
+<span class="dim">ID       STATE      PRIORITY  ASSIGNEE  TITLE               UPDATED</span>
+ENG-123  In Review  High      priya     Fix login redirect  2026-12-27
+
+<span class="dim">Using ENG-123 from git branch "eng-123-fix-login"</span>
+Commented on ENG-123: https://linear.app/acme/issue/ENG-123#cm3
+<span class="dim">ID   AUTHOR  CREATED     BODY</span>
+cm3  priya   2026-12-27  PR is up: #42</pre>
+                  <div class="scene">
+                    <p class="scene-top"><span>Assigned to priya</span><span>3 open</span></p>
+                    <div class="row new"><svg class="icon" aria-hidden="true"><use href="#review" /></svg><span><b>Fix login redirect</b><small>ENG-123, In Review</small></span><small>PR is up: #42</small></div>
+                    <div class="row"><svg class="icon state-review" aria-hidden="true"><use href="#review" /></svg><span><b>Add keyboard navigation</b><small>ENG-147, In Review</small></span><small>Medium</small></div>
+                    <div class="row"><svg class="icon soft" aria-hidden="true"><use href="#backlog" /></svg><span><b>Reduce image payloads</b><small>ENG-182, Backlog</small></span><small>Low</small></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="cards">
+        <div class="wrap">
+          <h2>Every card is one command</h2>
+          <p class="lead">Pick one to copy the command behind it. <span class="motion">Or throw it.</span></p>
+        </div>
+        <ul class="fan">
+          <li>
+            <button type="button" aria-label="Copy linear issue get ENG-123" data-command="linear issue get ENG-123" style="--fill: #fff">
+              <svg viewBox="0 0 200 214" aria-hidden="true">
+                <circle class="stroke" cx="24" cy="26" r="7" stroke-width="2.4" style="stroke: #c98a00" /><path d="M24 22.4a3.6 3.6 0 0 1 0 7.2Z" fill="#c98a00" />
+                <text class="strong faint" x="38" y="30.5">ENG-123</text>
+                <text class="t2" y="62"><tspan x="16">Fix login</tspan><tspan x="16" dy="22">redirect</tspan></text>
+                <rect x="16" y="98" width="40" height="18" rx="9" style="fill: var(--card-bad)" /><text class="small strong on-dark" x="26" y="110.8">bug</text>
+                <text class="faint" x="16" y="141">State</text><text class="strong end" x="184" y="141">In Progress</text>
+                <text class="faint" x="16" y="162">Priority</text><text class="strong end" x="184" y="162">High</text>
+                <text class="faint" x="16" y="183">Assignee</text><text class="strong end" x="184" y="183">priya</text>
+                <text class="faint" x="16" y="204">Cycle</text><text class="strong end" x="184" y="204">24</text>
+              </svg>
+              <span class="fan-command"><code data-label><span>linear</span> <span>issue</span> <span>get</span> <span>ENG-123</span></code><svg class="icon" aria-hidden="true"><use href="#copy" /></svg></span>
             </button>
+          </li>
+          <li>
+            <button type="button" aria-label="Copy linear issue start" data-command="linear issue start" style="--fill: var(--highlight)">
+              <svg viewBox="0 0 200 214" aria-hidden="true">
+                <text class="t3" y="52"><tspan x="15">Start</tspan><tspan x="15" dy="40">here</tspan></text>
+                <path class="stroke" d="M34 118V204M34 136c0 22 44 10 44 34" stroke-width="6" />
+                <circle cx="34" cy="118" r="10" style="fill: var(--card-ink)" /><circle cx="34" cy="200" r="10" style="fill: var(--card-ink)" />
+                <circle cx="78" cy="172" r="13" style="fill: var(--card-ink)" /><circle cx="78" cy="172" r="5" style="fill: var(--highlight)" />
+                <text class="t1" x="100" y="170">In Progress</text><text class="small" x="100" y="184">eng-123-fix-login</text>
+              </svg>
+              <span class="fan-command"><code data-label><span>linear</span> <span>issue</span> <span>start</span></code><svg class="icon" aria-hidden="true"><use href="#copy" /></svg></span>
+            </button>
+          </li>
+          <li>
+            <button type="button" aria-label="Copy linear issue create" data-command='linear issue create -t "Login times out on slow networks" --priority high' style="--fill: var(--card-coral)">
+              <svg viewBox="0 0 200 214" aria-hidden="true">
+                <text class="strong" x="16" y="32">ENG-190, new</text>
+                <text class="t2" y="60"><tspan x="16">Login times out</tspan><tspan x="16" dy="22">on slow networks</tspan></text>
+                <rect x="16" y="104" width="168" height="98" rx="12" fill="#fff" />
+                <rect x="30" y="172" width="16" height="16" rx="4" style="fill: var(--card-bad)" /><rect x="52" y="154" width="16" height="34" rx="4" style="fill: var(--card-bad)" /><rect x="74" y="132" width="16" height="56" rx="4" style="fill: var(--card-bad)" />
+                <text class="faint" x="106" y="140">Priority</text><text class="t2" x="106" y="161">High</text><text class="small faint" x="106" y="184">Backlog</text>
+              </svg>
+              <span class="fan-command"><code data-label><span>linear</span> <span>issue</span> <span>create</span> <span>-t</span> <span>"Login</span> <span>times</span> <span>out</span> <span>on</span> <span>slow</span> <span>networks"</span> <span>--priority</span> <span>high</span></code><svg class="icon" aria-hidden="true"><use href="#copy" /></svg></span>
+            </button>
+          </li>
+          <li>
+            <button type="button" aria-label="Copy linear cycle issues current" data-command="linear cycle issues current" style="--fill: var(--accent)">
+              <svg viewBox="0 0 200 214" aria-hidden="true">
+                <text class="t1" x="16" y="34">Cycle 24</text><text class="end" x="184" y="34">active</text>
+                <circle class="stroke" cx="100" cy="98" r="44" stroke-width="15" style="stroke: oklch(from var(--accent) 0.58 c h)" />
+                <path class="stroke" d="M100 54a44 44 0 0 1 0 88" stroke-width="15" />
+                <text class="t2" x="100" y="105" text-anchor="middle">50%</text>
+                <rect x="12" y="160" width="176" height="46" rx="10" style="fill: var(--card-ink)" />
+                <text class="fog" x="26" y="180">Starts</text><text class="fog" x="26" y="196">Ends</text>
+                <text class="strong on-dark end" x="174" y="180">2026-12-21</text><text class="strong on-dark end" x="174" y="196">2027-01-04</text>
+              </svg>
+              <span class="fan-command"><code data-label><span>linear</span> <span>cycle</span> <span>issues</span> <span>current</span></code><svg class="icon" aria-hidden="true"><use href="#copy" /></svg></span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="dark" aria-label="Copy linear milestone list" data-command='linear milestone list -p "API v2"' style="--fill: var(--card-deep)">
+              <svg viewBox="0 0 200 214" aria-hidden="true">
+                <text class="t2" x="16" y="38">API v2</text>
+                <path class="stroke" d="M36 78V186" stroke-width="3" style="stroke: var(--card-fog)" />
+                <path d="m36 64 14 14-14 14-14-14Z" style="fill: var(--highlight)" /><path d="m36 150 14 14-14 14-14-14Z" style="fill: var(--accent)" />
+                <text class="t1" x="64" y="76">Beta</text><text class="fog" x="64" y="92">2027-02-01</text>
+                <rect x="64" y="101" width="120" height="8" rx="4" style="fill: var(--card-deeper)" /><rect x="64" y="101" width="72" height="8" rx="4" style="fill: var(--highlight)" /><text class="small end" x="184" y="92">60%</text>
+                <text class="t1" x="64" y="162">General release</text><text class="fog" x="64" y="178">2027-03-31</text>
+                <rect x="64" y="187" width="120" height="8" rx="4" style="fill: var(--card-deeper)" /><rect x="64" y="187" width="12" height="8" rx="4" style="fill: var(--accent)" /><text class="small end" x="184" y="178">10%</text>
+              </svg>
+              <span class="fan-command"><code data-label><span>linear</span> <span>milestone</span> <span>list</span> <span>-p</span> <span>"API</span> <span>v2"</span></code><svg class="icon" aria-hidden="true"><use href="#copy" /></svg></span>
+            </button>
+          </li>
+        </ul>
+        <button type="button" class="next-card"><svg class="icon" aria-hidden="true"><use href="#shuffle" /></svg>Next card</button>
+      </section>
+
+      <section class="wrap">
+        <h2>You decide how far it can go</h2>
+        <div class="panel gate gate-locked gate-still" data-on="On. Your agent can look at everything and change nothing." data-off="Off. Your agent can do whatever your login allows.">
+          <div class="panel-top">
+            <button type="button" role="switch" aria-checked="true" class="gate-switch"><i aria-hidden="true"></i>--read-only</button>
+            <p class="gate-note soft" aria-live="polite">On. Your agent can look at everything and change nothing.</p>
+          </div>
+          <div aria-hidden="true">
+            <div class="gate-ends"><span>Your agent</span><span>Linear</span></div>
+            <div class="gate-field">
+              <div class="gate-lane"><span class="gate-command">issue list</span></div>
+              <div class="gate-lane"><span class="gate-command gate-change">issue create</span></div>
+              <div class="gate-lane"><span class="gate-command">project get</span></div>
+              <div class="gate-lane"><span class="gate-command gate-change">issue done</span></div>
+              <div class="gate-post"><img class="logo" src="brands/linear.png" alt="" width="48" height="48" /><span>linear</span></div>
+            </div>
           </div>
         </div>
-        <div aria-live="polite" style="min-width: 0">
-          <div class="example" id="panel-0">
-            <pre><code>linear auth login</code></pre>
-            <p>
-              Sign in through your browser or choose API key authentication.
-            </p>
+        <div class="proofs">
+          <div>
+            <h3>It checks before it acts</h3>
+            <p>An agent can ask whether a command reads or writes. Nothing runs, and nothing is sent.</p>
+            <pre class="terminal">linear commands resolve -- issue delete ENG-123 | jq -c '{command, effect}'
+<span class="dim">{"command":"linear issue delete","effect":"remote_write"}</span></pre>
           </div>
-          <div class="example" id="panel-1" hidden>
-            <pre><code>linear issue mine</code></pre>
-            <p>List your open issues and choose one to work on.</p>
+          <div>
+            <h3>It never sits waiting</h3>
+            <p>With --no-input on, a question becomes an error, so the agent can come back to you.</p>
+            <pre class="terminal">linear --no-input issue delete ENG-123
+<span class="stop">Error: Move ENG-123 (Fix login redirect) to the trash needs confirmation; pass --yes</span></pre>
           </div>
-          <div class="example" id="panel-2" hidden>
-            <pre><code>linear issue get</code></pre>
-            <p>
-              Run inside a branch named with an issue ID to read its details
-              without retyping the ID.
-            </p>
+          <div>
+            <h3>Mistakes come back as data</h3>
+            <p>Ask for JSON and errors are JSON too, so the agent can tell what went wrong.</p>
+            <pre class="terminal">linear issue get ENG-999 -o json
+<span class="stop">{"error":"issue ENG-999 not found"}</span></pre>
           </div>
         </div>
       </section>
-      <section id="setup">
+
+      <section id="setup" class="wrap split">
         <div>
-          <h2>Get started</h2>
+          <h2>Set it up yourself</h2>
           <p>
-            Run from a local checkout with Go 1.27.5 or later and Make. An
-            independent command-line client for Linear.
+            Your agent can do all of this except sign in. On Windows,
+            <a class="link" href="https://github.com/piyush-gambhir/linear-cli/releases">download a release</a>.
+            To build it from source, follow the
+            <a class="link" href="https://github.com/piyush-gambhir/linear-cli#install">project guide</a>.
           </p>
         </div>
-        <div class="install">
-          <pre><code>cd cli-go
-make install</code></pre>
-          <button class="copy">
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-              <path
-                d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"
-              /></svg
-            ><span aria-live="polite">Copy</span>
-          </button>
-        </div>
+        <ol class="steps">
+          <li>
+            <div>
+              <h3>Install it</h3>
+              <p>This puts the latest release in /usr/local/bin. It may ask for your password.</p>
+              <div class="line"><code>curl -sSfL https://raw.githubusercontent.com/piyush-gambhir/linear-cli/main/install.sh | sh</code></div>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Teach your agent</h3>
+              <p>This adds a skill, so the agent knows the commands from the start.</p>
+              <div class="line"><code>npx skills add piyush-gambhir/linear-cli@linear</code></div>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Sign in</h3>
+              <p>Approve it in your browser. Each workspace you add keeps its own login.</p>
+              <div class="line"><code>linear auth login</code></div>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Try it</h3>
+              <p>You get a table. Add -o json when something else will read it.</p>
+              <div class="line"><code>linear issue mine</code></div>
+              <pre class="terminal" tabindex="0" aria-label="Output"><span class="dim">ID       STATE        PRIORITY  ASSIGNEE  TITLE                    UPDATED</span>
+ENG-123  In Progress  High      priya     Fix login redirect       2026-12-27
+ENG-147  In Review    Medium    priya     Add keyboard navigation  2026-12-27
+ENG-182  Backlog      Low       priya     Reduce image payloads    2026-12-27</pre>
+            </div>
+          </li>
+          <li>
+            <div>
+              <h3>Lock it to reading, if you like</h3>
+              <p>Set this where your agent runs. Take it away when you want changes made.</p>
+              <div class="line"><code>export LINEAR_READ_ONLY=1</code></div>
+            </div>
+          </li>
+        </ol>
       </section>
-      <section id="commands">
+
+      <section id="commands" class="wrap split">
         <div>
-          <h2>Command reference</h2>
-          <label
-            >Find a command<input
-              type="text"
-              placeholder="Search commands or flags"
-              autocomplete="off"
-          /></label>
+          <h2>Every command</h2>
+          <p>All of them, from the program’s own help.</p>
+          <label class="search"><span class="sr-only">Find a command</span><svg class="icon" aria-hidden="true"><use href="#search" /></svg><input type="search" placeholder="Search commands or flags" autocomplete="off" spellcheck="false" /></label>
           <p role="status"></p>
         </div>
-        <div class="entries"><!-- reference --></div>
+        <div class="reference"><!-- reference --></div>
       </section>
-      <section class="notes">
+
+      <section id="questions" class="wrap split">
         <div>
           <h2>Common questions</h2>
-          <a href="https://github.com/piyush-gambhir/linear-cli#readme"
-            ><svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M12 5v16" />
-              <path
-                d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"
-              />
-            </svg>
-            Project guide
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path d="M7 7h10v10" />
-              <path d="M7 17 17 7" /></svg
-          ></a>
+          <p>More in the <a class="link" href="https://github.com/piyush-gambhir/linear-cli#readme">project guide</a>.</p>
         </div>
-        <div>
+        <div class="questions">
           <details>
-            <summary>
-              Do I have to enter the issue ID?<svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </summary>
-            <p>
-              On a branch that contains a Linear issue ID, linear issue get can
-              infer it. Supply an explicit ID to inspect a different issue.
-            </p>
+            <summary>Do I have to enter the issue ID?<svg class="icon" aria-hidden="true"><use href="#down" /></svg></summary>
+            <p>Not on a branch that names one. There, <code>linear issue get</code> finds it for you. Give an ID, such as <code>ENG-147</code>, to look at a different issue.</p>
           </details>
           <details>
-            <summary>
-              Can I sign in over SSH?<svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </summary>
-            <p>
-              Run linear auth login --no-browser. Open the link on a device with
-              a browser and follow the redirect instructions in the terminal.
-            </p>
+            <summary>Can I sign in over SSH?<svg class="icon" aria-hidden="true"><use href="#down" /></svg></summary>
+            <p>Yes. Run <code>linear auth login --no-browser</code>, open the link on any device with a browser, then paste the address it sends you to back into the terminal.</p>
           </details>
           <details>
-            <summary>
-              How do I read the last five comments?<svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="m6 9 6 6 6-6" />
-              </svg>
-            </summary>
-            <p>
-              Use linear issue get ENG-123 --comments 5. Append -o json for
-              structured output in a script.
-            </p>
+            <summary>How do I read the comments on an issue?<svg class="icon" aria-hidden="true"><use href="#down" /></svg></summary>
+            <p>Use <code>linear issue get ENG-123 --comments 5</code> for the issue with its first five comments. Add <code>-o json</code> to use them in a script.</p>
           </details>
         </div>
       </section>
+
+      <section class="wrap split">
+        <div>
+          <h2>More like this</h2>
+          <p>Same idea, other tools.</p>
+        </div>
+        <ul class="sisters">
+          <!-- sisters -->
+        </ul>
+      </section>
     </main>
-    <footer>
+
+    <footer class="site-footer">
       <div class="wrap">
-        <a href="#top" class="brand"
-          ><img
-            class="mark"
-            src="brands/linear.png"
-            alt=""
-            width="24"
-            height="24"
-          />Linear CLI</a
-        ><a href="#commands">Documentation</a
-        ><a href="https://github.com/piyush-gambhir/linear-cli/issues"
-          >Issues
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M7 7h10v10" />
-            <path d="M7 17 17 7" /></svg
-        ></a>
-      </div>
-      <div class="credit">
-        Independent project. Product names and logos belong to their respective
-        owners. <a href="brands/sources.md">Logo sources</a>
+        <nav class="links" aria-label="Footer">
+          <a href="#commands">Commands</a>
+          <a href="https://github.com/piyush-gambhir/linear-cli">GitHub</a>
+          <a href="https://github.com/piyush-gambhir/linear-cli/releases">Releases</a>
+          <a href="https://github.com/piyush-gambhir/linear-cli/issues">Issues</a>
+          <a href="https://github.com/piyush-gambhir/linear-cli/blob/main/LICENSE">License</a>
+          <a href="https://github.com/piyush-gambhir/linear-cli/blob/main/linear/SKILL.md">Agent skill</a>
+          <a href="llms.txt">llms.txt</a>
+          <a href="brands/sources.md">Logo sources</a>
+        </nav>
+        <p>Linear CLI is an independent, open-source project. It is not affiliated with, endorsed by, or sponsored by Linear. Product names and logos belong to their respective owners.</p>
+        <p>Built by <a class="link" href="https://www.piyushgambhir.com">Piyush Gambhir</a>.</p>
       </div>
     </footer>
+    <p id="status" class="sr-only" role="status"></p>
   </body>
 </html>
